@@ -66,6 +66,21 @@ Two runs on `maze_big10_s301` with `rpp.use_rotate_to_heading=true`: 8 of 10 tas
 
 Tool: `python3 tools/multi_record.py record /tmp/run 3 230` while the launch runs, then `... analyze /tmp/run` (domain variables as above).
 
+## Lean stack + rotate-to-heading off (big map, 3 robots, 2026-10-26)
+
+`bringup_multirobot.launch.py` now starts only the Nav2 servers the robots use (`lean:=true`, default; `lean:=false` gives the stock stack), and
+the `reliable` profile's `use_rotate_to_heading=false` applies again. One run, `bundle:=4`, recorded with `multi_record.py`:
+
+| | run 1 (rotate on, stock) | run 2 (rotate on, stock) | run 3 (rotate off, lean) |
+|---|---|---|---|
+| tasks done | 8 of 10 | 6 of 10 | **10 of 10** |
+| last task, s after agreement (R0/R1/R2) | 151/132/202 | 100/125/193 | 164/111/194 |
+
+- Load average about 5 (was about 9); sim speed 1.14x.
+- Windowed to active goals: held by the Collision Monitor 0 % (R0), 0 % (R1), 16 % (R2); rotating in place 4-6 %.
+- Median speed while moving 0.36-0.39 m/s (90th percentile above 0.8): the controller seldom reaches the cap; loops still below target rate.
+- Robots 0 and 1 came within 0.13 m of each other (no robot-robot avoidance yet).
+
 ## Changes against the reference `cbba/`
 `main.py` was left out; the rest is unchanged. `simulation.simulate()` stays as the offline oracle used in the tests; the robots do not use it.
 

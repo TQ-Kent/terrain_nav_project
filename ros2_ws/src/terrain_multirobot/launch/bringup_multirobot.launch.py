@@ -12,15 +12,47 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, SetEnvironmentVariable, TimerAction, ExecuteProcess, GroupAction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch_ros.actions import Node, PushRosNamespace
+from launch_ros.actions import Node, PushRosNamespace, SetParameter
+from launch_ros.descriptions import ParameterFile
+from nav2_common.launch import RewrittenYaml
 
 from terrain_nav_bringup import maze_config
 from terrain_multirobot.map_tools import write_map
 
 
+# Nav2 servers this project uses. navigation_launch.py also starts route, waypoint and docking servers that nothing here
+# calls; with three robots they cost CPU (load average ~9, controllers at 5-7 Hz instead of 10 Hz).
+LEAN_SERVERS = [
+    ('nav2_controller', 'controller_server', [('cmd_vel', 'cmd_vel_nav')]),
+    ('nav2_smoother', 'smoother_server', []),
+    ('nav2_planner', 'planner_server', []),
+    ('nav2_behaviors', 'behavior_server', [('cmd_vel', 'cmd_vel_nav')]),
+    ('nav2_bt_navigator', 'bt_navigator', []),
+    ('nav2_velocity_smoother', 'velocity_smoother', [('cmd_vel', 'cmd_vel_nav')]),
+    ('nav2_collision_monitor', 'collision_monitor', []),
+]
+
+
+def lean_nav2(ns, params):
+    """Same nodes, remappings and parameter handling as nav2_bringup's navigation_launch.py, minus the unused servers."""
+    configured = ParameterFile(RewrittenYaml(source_file=params, root_key=ns, param_rewrites={'autostart': 'true'},
+                                             convert_types=True), allow_substs=True)
+    tf = [('/tf', 'tf'), ('/tf_static', 'tf_static')]
+    nodes = [SetParameter('use_sim_time', True)]
+    for package, executable, extra in LEAN_SERVERS:
+        nodes.append(Node(package=package, executable=executable, name=executable, output='screen',
+                          parameters=[configured], arguments=['--ros-args', '--log-level', 'info'],
+                          remappings=tf + extra))
+    nodes.append(Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
+                      name='lifecycle_manager_navigation', output='screen',
+                      parameters=[{'autostart': True, 'node_names': [e for _, e, _ in LEAN_SERVERS]}]))
+    return nodes
+
+
 def _setup(context):
     arg = lambda n: context.launch_configurations.get(n, '')
     n = int(arg('robots') or 3)
+    lean = (arg('lean') or 'true').lower() != 'false'
     mr_dir = get_package_share_directory('terrain_multirobot')
     bringup_dir = get_package_share_directory('terrain_nav_bringup')
     nav_dir = get_package_share_directory('terrain_navigation')
@@ -68,14 +100,12 @@ def _setup(context):
             Node(package='terrain_multirobot', executable='tf_relay', name=f'tf_relay_{ns}', output='screen',
                  parameters=[{'namespace': ns, 'use_sim_time': True}]),
             # navigation_launch.py only uses `namespace` to rewrite the params file; the nodes need the push.
-            GroupAction([
-                PushRosNamespace(ns),
+            GroupAction([PushRosNamespace(ns)] + (lean_nav2(ns, params) if lean else [
                 IncludeLaunchDescription(
                     PythonLaunchDescriptionSource(os.path.join(
                         get_package_share_directory('nav2_bringup'), 'launch', 'navigation_launch.py')),
                     launch_arguments={'namespace': ns, 'use_sim_time': 'true', 'params_file': params,
-                                      'autostart': 'true'}.items()),
-            ]),
+                                      'autostart': 'true'}.items())])),
             TimerAction(period=12.0, actions=[ExecuteProcess(
                 cmd=['ros2', 'run', 'terrain_navigation', 'set_algo', '--planner', cfg['algorithms']['planner'],
                      '--controller', cfg['algorithms']['controller'], '--ros-args', '-r', f'__ns:=/{ns}'],
@@ -91,7 +121,7 @@ def _setup(context):
 
 
 def generate_launch_description():
-    helps = {'robots': 'number of robots (default 3)', 'bundle': 'max tasks per robot (CBBA bundle size, default 2; use ceil(tasks/robots) or more)', 'layout': 'maze layout file, the same one the Unity scene was built from (default: seed-42 maze)', 'tasks': 'tasks YAML (default tasks_demo.yaml)',
+    helps = {'robots': 'number of robots (default 3)', 'lean': 'true (default) starts only the Nav2 servers used here; false = stock navigation_launch.py', 'bundle': 'max tasks per robot (CBBA bundle size, default 2; use ceil(tasks/robots) or more)', 'layout': 'maze layout file, the same one the Unity scene was built from (default: seed-42 maze)', 'tasks': 'tasks YAML (default tasks_demo.yaml)',
              'profile': "profile from maze_test.yaml, e.g. 'reliable'", 'planner': 'default Smac2D', 'controller': 'default RPP', 'set': 'comma-separated config overrides'}
     args = [DeclareLaunchArgument(k, default_value='', description=v) for k, v in helps.items()]
     # ROS_LOCALHOST_ONLY (used by the single-robot launch) breaks discovery once ~60 processes run: Fast DDS then only
