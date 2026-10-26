@@ -241,3 +241,21 @@ def namespace_params(params_path, ns, tag=''):
     with open(out, 'w') as f:
         yaml.safe_dump(p, f, sort_keys=False)
     return out
+
+
+def default_algorithms(params_path, planner, controller):
+    """Make `planner` / `controller` the plugins behind the behavior tree's defaults (GridBased / FollowPath), in place.
+
+    The BT only switches algorithm when it receives /planner_selector and /controller_selector; with three Nav2 stacks
+    starting at once some robots never got the message and ran DWB at ~0.3 m/s while others ran RPP at 0.8 m/s."""
+    import copy
+    with open(params_path) as f:
+        p = yaml.safe_load(f)
+    for server, key, default, chosen in (('controller_server', 'controller_plugins', 'FollowPath', controller),
+                                         ('planner_server', 'planner_plugins', 'GridBased', planner)):
+        ros = p[server]['ros__parameters']
+        if chosen != default:
+            ros[default] = copy.deepcopy(ros[chosen])
+    with open(params_path, 'w') as f:
+        yaml.safe_dump(p, f, sort_keys=False)
+    return params_path

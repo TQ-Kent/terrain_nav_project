@@ -96,7 +96,8 @@ def _setup(context):
     ]
     for k in range(n):
         ns = f'robot{k}'
-        params = maze_config.namespace_params(base, ns)
+        params = maze_config.default_algorithms(maze_config.namespace_params(base, ns),
+                                                cfg['algorithms']['planner'], cfg['algorithms']['controller'])
         # Started a few seconds after the endpoint: a relay that starts before the endpoint's /tf publisher
         # exists never receives anything (seen with Unity already connected).
         actions.append(TimerAction(period=8.0 + 2.0 * k, actions=[
