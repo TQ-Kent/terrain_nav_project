@@ -41,6 +41,31 @@ run by hand need `export ROS_DOMAIN_ID=44 ROS_LOCALHOST_ONLY=0 ROS_AUTOMATIC_DIS
 Test on the seed-42 maze, 3 robots, `Smac2D` + `RPP`, profile `reliable` (2026-10-26): agreement reached, 3 of 4 tasks done; robot 2 got stuck
 after task 2 ("Failed to make progress"), cause not confirmed. Robot 0 got no task (farthest away). One run only.
 
+## Why robots stall and move slowly (big map, 3 robots, 2026-10-26)
+
+Two runs on `maze_big10_s301` with `rpp.use_rotate_to_heading=true`: 8 of 10 tasks, then 6 of 10. Second run recorded with
+`tools/multi_record.py` (samples every 0.2 s; analysis sorts each robot's time while a goal was active):
+
+| Robot | moving | rotating in place | held at 0 by the Collision Monitor | controller silent |
+|---|---|---|---|---|
+| 0 | 54 % | 7 % | 29 % | 9 % |
+| 1 | 59 % | 35 % | 0 % | 6 % |
+| 2 | 34 % | 12 % | 38 % | 16 % |
+
+- **Stalls (robots 0 and 2; failed tasks 1, 4, 6, 9):** the controller keeps asking for 0.8 m/s while the final command is 0 and the
+  monitor state is `VelApproach` (approach). The nearest lidar point is 0.17-0.23 m, a wall: the map has 0.15 m (robot 0, (4.6, -7.0)) and
+  0.3 m (robot 2, (14.6, -10.5), a 1.5 m corridor) to the wall, other robots were mostly > 1.8 m away. The same spots stalled in both runs
+  (robot 0 at (4.5, -7.0) in both; robot 1 at (4.3, -7.5) in run 1). It is the single-robot wall-lock from `SESSION_2026-10-19.md` case 3,
+  not robot-robot interference and not the maze geometry (the scan matches the map: 0 % of lidar hits off a map wall).
+  The path or the RPP arc hugs a wall and the monitor then allows no motion. The exact trigger inside the monitor was not isolated.
+- **Slow robot 1:** no monitor holds; it spent 35 % of its active time rotating in place. This run had `use_rotate_to_heading=true`
+  (the `reliable` profile has it false), and its median request when moving was 0.39 m/s. The rotate setting was chosen on a guess and did not
+  clearly help (8/10 run 1, 6/10 run 2, one run each).
+- **Machine load:** the simulation ran at 1.00x real time, but the load average was about 9. The controllers ran at 5-7 Hz (target 10) and the
+  planners at 1-3 Hz (target 5). Three Nav2 stacks start docking, route and waypoint servers that nothing here uses.
+
+Tool: `python3 tools/multi_record.py record /tmp/run 3 230` while the launch runs, then `... analyze /tmp/run` (domain variables as above).
+
 ## Changes against the reference `cbba/`
 `main.py` was left out; the rest is unchanged. `simulation.simulate()` stays as the offline oracle used in the tests; the robots do not use it.
 
