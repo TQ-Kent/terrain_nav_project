@@ -81,6 +81,20 @@ the `reliable` profile's `use_rotate_to_heading=false` applies again. One run, `
 - Median speed while moving 0.36-0.39 m/s (90th percentile above 0.8): the controller seldom reaches the cap; loops still below target rate.
 - Robots 0 and 1 came within 0.13 m of each other (no robot-robot avoidance yet).
 
+## Wall clearance fix (2026-10-26)
+
+`costmap.inflation_radius=0.7` and `planner.Smac2D.cost_travel_multiplier=4` are now launch defaults (`set:=` still wins). Same scenario, one run:
+
+| | run 3 (0.5 m, multiplier off) | run 4 (0.7 m, multiplier 4) |
+|---|---|---|
+| tasks done / failed | 10 / 0 | 10 / 0 |
+| last task, s after agreement (R0/R1/R2) | 164/111/194 | 73/95/93 |
+| held by monitor while a goal was active (R0/R1/R2) | 0/0/16 % | 0/0/3 % |
+| median speed while moving | 0.36-0.39 m/s | 0.84 / 0.35 / 0.80 m/s |
+| closest to another robot | 0.13 m | 1.9 m |
+
+Total time to finish all tasks fell from 194 s to 95 s. Robot 1 still moves at about 0.35 m/s (cause not looked at). One run only.
+
 ## Changes against the reference `cbba/`
 `main.py` was left out; the rest is unchanged. `simulation.simulate()` stays as the offline oracle used in the tests; the robots do not use it.
 

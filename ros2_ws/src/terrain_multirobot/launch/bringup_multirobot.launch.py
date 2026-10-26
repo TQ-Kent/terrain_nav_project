@@ -68,6 +68,9 @@ def _setup(context):
         if prof is None:
             raise RuntimeError(f"unknown profile '{arg('profile')}' in {config_path}")
         overrides = [f'{k}={str(v).lower() if isinstance(v, bool) else v}' for k, v in prof.items()]
+    # wall clearance: paths that hug walls (nearest lidar 0.17-0.23 m) got the robots held by the Collision Monitor;
+    # wider inflation plus a higher Smac2D cost weight keeps them in the corridor middle (docs/MULTIROBOT.md)
+    overrides += ['costmap.inflation_radius=0.7', 'planner.Smac2D.cost_travel_multiplier=4']
     overrides += [o for o in arg('set').split(',') if o.strip()]
     # the 'reliable' profile was tuned for Smac2D + RPP, so those are the defaults here (not the config file's)
     overrides += [f"algorithms.planner={arg('planner') or 'Smac2D'}", f"algorithms.controller={arg('controller') or 'RPP'}"]
