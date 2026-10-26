@@ -78,6 +78,11 @@ class CbbaAgent(Node):
 
     # --- loop
     def tick(self):
+        self.ticks = getattr(self, 'ticks', 0) + 1
+        if self.phase in ('driving', 'done'):
+            self.inbox.clear()   # nobody reads it any more
+        if self.ticks % 40 == 1:
+            self.get_logger().info(f'phase={self.phase} sent={getattr(self, "sent", 0)} queue={self.queue}')
         if self.phase == 'waiting':
             if not self.tasks:
                 return
@@ -95,6 +100,7 @@ class CbbaAgent(Node):
             m = CbbaMsg(sender_id=out.sender_id, winning_bid=out.winning_bid_list,
                         winning_agent=out.winning_agent_list, timestamps=out.timestamp_list)
             self.msg_pub.publish(m)
+            self.sent = getattr(self, 'sent', 0) + 1
             if self.alloc.converged():
                 self.queue = self.alloc.path
                 self.get_logger().info(f'robot {self.rid} agreed, path {self.queue}')

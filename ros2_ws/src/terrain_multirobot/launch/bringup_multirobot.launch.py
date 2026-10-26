@@ -37,10 +37,12 @@ def _setup(context):
             raise RuntimeError(f"unknown profile '{arg('profile')}' in {config_path}")
         overrides = [f'{k}={str(v).lower() if isinstance(v, bool) else v}' for k, v in prof.items()]
     overrides += [o for o in arg('set').split(',') if o.strip()]
+    # the 'reliable' profile was tuned for Smac2D + RPP, so those are the defaults here (not the config file's)
+    overrides += [f"algorithms.planner={arg('planner') or 'Smac2D'}", f"algorithms.controller={arg('controller') or 'RPP'}"]
     cfg = maze_config.merged(config_path, overrides)
     print(f'[bringup_multirobot] {n} robots, tasks {tasks}, overrides {overrides}')
 
-    map_yaml = write_map(os.path.join(nav_dir, 'maps', 'maze_seed42.txt'), '/tmp/terrain_multirobot_map/maze')
+    map_yaml = write_map(arg('layout') or os.path.join(nav_dir, 'maps', 'maze_seed42.txt'), '/tmp/terrain_multirobot_map/maze')
     base = maze_config.nav2_params(os.path.join(nav_dir, 'config', 'nav2_params_maze.yaml'), cfg['speed'],
                                   cfg.get('tolerance'), costmap=cfg.get('costmap'), rpp=cfg.get('rpp'),
                                   planner=cfg.get('planner'))
@@ -60,7 +62,9 @@ def _setup(context):
     for k in range(n):
         ns = f'robot{k}'
         params = maze_config.namespace_params(base, ns)
-        actions += [
+        # Started a few seconds after the endpoint: a relay that starts before the endpoint's /tf publisher
+        # exists never receives anything (seen with Unity already connected).
+        actions.append(TimerAction(period=8.0 + 2.0 * k, actions=[
             Node(package='terrain_multirobot', executable='tf_relay', name=f'tf_relay_{ns}', output='screen',
                  parameters=[{'namespace': ns, 'use_sim_time': True}]),
             # navigation_launch.py only uses `namespace` to rewrite the params file; the nodes need the push.
@@ -72,21 +76,27 @@ def _setup(context):
                     launch_arguments={'namespace': ns, 'use_sim_time': 'true', 'params_file': params,
                                       'autostart': 'true'}.items()),
             ]),
-            TimerAction(period=15.0, actions=[ExecuteProcess(
+            TimerAction(period=12.0, actions=[ExecuteProcess(
                 cmd=['ros2', 'run', 'terrain_navigation', 'set_algo', '--planner', cfg['algorithms']['planner'],
                      '--controller', cfg['algorithms']['controller'], '--ros-args', '-r', f'__ns:=/{ns}'],
                 output='screen')]),
-            TimerAction(period=20.0, actions=[Node(
+            TimerAction(period=22.0, actions=[Node(
                 package='terrain_multirobot', executable='cbba_agent', name='cbba_agent', namespace=ns,
                 output='screen', parameters=[{
                     'robot_id': k, 'num_robots': n, 'namespace': ns, 'base_frame': f'{ns}/base_link',
-                    'speed': float(cfg['speed']['max_linear']), 'use_sim_time': True}])]),
-        ]
+                    'speed': float(cfg['speed']['max_linear']), 'max_bundle': int(arg('bundle') or 2),
+                    'use_sim_time': True}])]),
+        ]))
     return actions
 
 
 def generate_launch_description():
-    helps = {'robots': 'number of robots (default 3)', 'tasks': 'tasks YAML (default tasks_demo.yaml)',
-             'profile': "profile from maze_test.yaml, e.g. 'reliable'", 'set': 'comma-separated config overrides'}
+    helps = {'robots': 'number of robots (default 3)', 'bundle': 'max tasks per robot (CBBA bundle size, default 2; use ceil(tasks/robots) or more)', 'layout': 'maze layout file, the same one the Unity scene was built from (default: seed-42 maze)', 'tasks': 'tasks YAML (default tasks_demo.yaml)',
+             'profile': "profile from maze_test.yaml, e.g. 'reliable'", 'planner': 'default Smac2D', 'controller': 'default RPP', 'set': 'comma-separated config overrides'}
     args = [DeclareLaunchArgument(k, default_value='', description=v) for k, v in helps.items()]
-    return LaunchDescription([SetEnvironmentVariable('ROS_LOCALHOST_ONLY', '1')] + args + [OpaqueFunction(function=_setup)])
+    # ROS_LOCALHOST_ONLY (used by the single-robot launch) breaks discovery once ~60 processes run: Fast DDS then only
+    # looks at the first few localhost participant ids, so later processes (relays, agents) never see each other.
+    # Use multicast on a dedicated domain instead; processes you start by hand need the same two variables.
+    env = [SetEnvironmentVariable('ROS_DOMAIN_ID', '44'), SetEnvironmentVariable('ROS_LOCALHOST_ONLY', '0'),
+           SetEnvironmentVariable('ROS_AUTOMATIC_DISCOVERY_RANGE', 'SUBNET')]
+    return LaunchDescription(env + args + [OpaqueFunction(function=_setup)])
