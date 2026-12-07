@@ -4,13 +4,13 @@ Prerequisite: Unity scene built with TerrainNav > Build Maze Scene (N robots), i
   ros2 launch terrain_multirobot bringup_multirobot.launch.py robots:=3 tasks:=tasks_demo.yaml profile:=reliable
 
 Shared: ROS-TCP-Endpoint, /map from a map server (the maze is known in this version), map->odom identity,
-task list. Per robot k (namespace robotK): TF relay, Nav2, planner/controller selection, CBBA agent.
+task list. Per robot k (namespace robotK): TF relay (and peer obstacles), Nav2, CBBA agent.
 """
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, SetEnvironmentVariable, TimerAction, ExecuteProcess, GroupAction
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, SetEnvironmentVariable, GroupAction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node, PushRosNamespace, SetParameter
 from launch_ros.descriptions import ParameterFile
@@ -93,9 +93,7 @@ def _setup(context):
         ns = f'robot{k}'
         params = maze_config.default_algorithms(maze_config.namespace_params(base, ns),
                                                 cfg['algorithms']['planner'], cfg['algorithms']['controller'])
-        # Started a few seconds after the endpoint: a relay that starts before the endpoint's /tf publisher
-        # exists never receives anything (seen with Unity already connected).
-        actions.append(TimerAction(period=8.0 + 2.0 * k, actions=[
+        actions += [
             Node(package='terrain_multirobot', executable='tf_relay', name=f'tf_relay_{ns}', output='screen',
                  parameters=[{'namespace': ns, 'use_sim_time': True}]),
             # navigation_launch.py only uses `namespace` to rewrite the params file; the nodes need the push.
@@ -105,17 +103,13 @@ def _setup(context):
                         get_package_share_directory('nav2_bringup'), 'launch', 'navigation_launch.py')),
                     launch_arguments={'namespace': ns, 'use_sim_time': 'true', 'params_file': params,
                                       'autostart': 'true'}.items())])),
-            TimerAction(period=12.0, actions=[ExecuteProcess(
-                cmd=['ros2', 'run', 'terrain_navigation', 'set_algo', '--planner', cfg['algorithms']['planner'],
-                     '--controller', cfg['algorithms']['controller'], '--ros-args', '-r', f'__ns:=/{ns}'],
-                output='screen')]),
-            TimerAction(period=22.0, actions=[Node(
-                package='terrain_multirobot', executable='cbba_agent', name='cbba_agent', namespace=ns,
-                output='screen', parameters=[{
-                    'robot_id': k, 'num_robots': n, 'namespace': ns, 'base_frame': f'{ns}/base_link',
-                    'speed': float(cfg['speed']['max_linear']), 'max_bundle': int(arg('bundle') or 2),
-                    'use_sim_time': True}])]),
-        ]))
+            # no start delay: the agent retries goals until Nav2 accepts them
+            Node(package='terrain_multirobot', executable='cbba_agent', name='cbba_agent', namespace=ns,
+                 output='screen', parameters=[{
+                     'robot_id': k, 'num_robots': n, 'namespace': ns, 'base_frame': f'{ns}/base_link',
+                     'speed': float(cfg['speed']['max_linear']), 'max_bundle': int(arg('bundle') or 2),
+                     'use_sim_time': True}]),
+        ]
     return actions
 
 

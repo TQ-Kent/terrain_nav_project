@@ -46,4 +46,6 @@ def test_namespace_params():
     local = p['local_costmap']['local_costmap']['ros__parameters']
     assert local['robot_base_frame'] == 'robot2/base_link' and local['global_frame'] == 'odom'
     assert local['obstacle_layer']['scan']['topic'] == 'scan'
+    assert local['obstacle_layer']['observation_sources'] == 'scan peers'
+    assert p['collision_monitor']['ros__parameters']['observation_sources'] == ['scan', 'peers']
     assert p['global_costmap']['global_costmap']['ros__parameters']['static_layer']['map_topic'] == '/map'

@@ -55,6 +55,7 @@ class CbbaAgent(Node):
         self.phase = 'waiting'   # waiting -> bidding -> driving -> done
         self.queue = []
         self.current = None
+        self.rejected = 0
         self.tasks = []
         self.timer = self.create_timer(1.0 / p('rate_hz').value, self.tick)
 
@@ -135,9 +136,15 @@ class CbbaAgent(Node):
     def on_accepted(self, future):
         handle = future.result()
         if not handle.accepted:
+            # Nav2 rejects goals until its lifecycle nodes are active: try again on the next tick
+            self.rejected += 1
+            if self.rejected < 120:   # 60 s at 2 Hz
+                self.current = None
+                return
             self.get_logger().warn(f'task {self.current} rejected by Nav2')
             self.finish_task(False)
             return
+        self.rejected = 0
         handle.get_result_async().add_done_callback(self.on_result)
 
     def on_result(self, future):

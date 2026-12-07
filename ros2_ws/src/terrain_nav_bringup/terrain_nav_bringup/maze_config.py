@@ -241,6 +241,16 @@ def namespace_params(params_path, ns, tag=''):
     walk(p)
     static = p['global_costmap']['global_costmap']['ros__parameters'].setdefault('static_layer', {})
     static['map_topic'] = '/map'
+    # other robots, published by tf_relay. The cloud is in `odom`, so range limits count from the map origin.
+    for name in ('local_costmap', 'global_costmap'):
+        layer = p[name][name]['ros__parameters']['obstacle_layer']
+        layer['observation_sources'] += ' peers'
+        layer['peers'] = {'topic': 'peers', 'data_type': 'PointCloud2', 'marking': True, 'clearing': False,
+                          'min_obstacle_height': 0.0, 'max_obstacle_height': 2.0,
+                          'obstacle_min_range': 0.0, 'obstacle_max_range': 1000.0}
+    monitor = p['collision_monitor']['ros__parameters']
+    monitor['observation_sources'].append('peers')
+    monitor['peers'] = {'type': 'pointcloud', 'topic': 'peers', 'min_height': 0.0, 'max_height': 2.0, 'enabled': True}
     out = os.path.join(tempfile.gettempdir(), f'terrain_nav_params_{ns}_{os.getpid()}{tag}.yaml')
     with open(out, 'w') as f:
         yaml.safe_dump(p, f, sort_keys=False)

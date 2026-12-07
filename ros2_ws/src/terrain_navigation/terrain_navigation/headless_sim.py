@@ -17,6 +17,7 @@ import rclpy
 from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import PoseStamped, Twist, TransformStamped
 from rclpy.node import Node
+from nav_msgs.msg import Odometry
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import LaserScan
 from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
@@ -25,6 +26,7 @@ from terrain_navigation.layout import read_layout
 
 CHAR = 0.5            # m per layout character
 ORIGIN_SHIFT = 1.25   # cell (0,0) centre is the origin: char index c spans [c*CHAR-1.25, +CHAR]
+LIDAR_X = -0.064      # lidar behind the axle, as on the Unity prefab
 
 
 def load_layout(path):
@@ -73,6 +75,7 @@ class HeadlessSim(Node):
 
         self.clock_pub = self.create_publisher(Clock, '/clock', 10)
         self.scan_pub = self.create_publisher(LaserScan, '/scan', 10)
+        self.odom_pub = self.create_publisher(Odometry, '/odom', 10)
         self.gt_pub = self.create_publisher(PoseStamped, '/sim/ground_truth', 10)
         self.create_subscription(Twist, '/cmd_vel', self.on_cmd, 10)
         self.tf = TransformBroadcaster(self)
@@ -116,6 +119,7 @@ class HeadlessSim(Node):
             t = TransformStamped()
             t.header.frame_id, t.child_frame_id = parent, child
             t.transform.translation.z = z
+            t.transform.translation.x = LIDAR_X if child == 'base_scan' else 0.0
             t.transform.rotation.w = 1.0
             out.append(t)
         self.static_tf.sendTransform(out)
@@ -139,6 +143,13 @@ class HeadlessSim(Node):
         t.transform.translation.x, t.transform.translation.y = self.x, self.y
         t.transform.rotation.z, t.transform.rotation.w = math.sin(self.yaw / 2), math.cos(self.yaw / 2)
         self.tf.sendTransform(t)
+
+        odom = Odometry()
+        odom.header, odom.child_frame_id = t.header, t.child_frame_id
+        odom.pose.pose.position.x, odom.pose.pose.position.y = self.x, self.y
+        odom.pose.pose.orientation = t.transform.rotation
+        odom.twist.twist.linear.x, odom.twist.twist.angular.z = self.v, self.w
+        self.odom_pub.publish(odom)
 
         if self.sim_t >= self.next_scan:
             self.next_scan = self.sim_t + 0.1
@@ -172,8 +183,8 @@ class HeadlessSim(Node):
 
     def publish_scan(self, stamp):
         ang = self.yaw + self.beam_angles
-        px = self.x + np.outer(np.cos(ang), self.steps)
-        py = self.y + np.outer(np.sin(ang), self.steps)
+        px = self.x + LIDAR_X * math.cos(self.yaw) + np.outer(np.cos(ang), self.steps)
+        py = self.y + LIDAR_X * math.sin(self.yaw) + np.outer(np.sin(ang), self.steps)
         hit = self.is_wall(px, py)
         first = hit.argmax(axis=1)
         any_hit = hit.any(axis=1)
