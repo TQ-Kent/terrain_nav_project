@@ -88,6 +88,10 @@ def _setup(context):
         Node(package='terrain_multirobot', executable='task_publisher', name='task_publisher', output='screen',
              parameters=[{'tasks_file': tasks, 'use_sim_time': True}]),
     ]
+    if (arg('rviz') or 'true').lower() != 'false':
+        actions.append(Node(package='rviz2', executable='rviz2', name='rviz2', output='screen',
+                            arguments=['-d', os.path.join(mr_dir, 'rviz', 'multirobot.rviz')],
+                            parameters=[{'use_sim_time': True}]))
     for k in range(n):
         ns = f'robot{k}'
         params = maze_config.default_algorithms(maze_config.namespace_params(base, ns),
@@ -114,7 +118,8 @@ def _setup(context):
 
 def generate_launch_description():
     helps = {'robots': 'number of robots (default 3)', 'lean': 'true (default) starts only the Nav2 servers used here; false = stock navigation_launch.py', 'bundle': 'max tasks per robot (CBBA bundle size, default 2; use ceil(tasks/robots) or more)', 'map': 'Nav2 map YAML matching the Unity scene (default: plant_yard)', 'tasks': 'tasks YAML (default tasks_plant.yaml)',
-             'profile': "profile from nav.yaml, e.g. 'reliable'", 'planner': 'default Smac2D', 'controller': 'default RPP', 'set': 'comma-separated config overrides'}
+             'profile': "profile from nav.yaml, e.g. 'reliable'", 'planner': 'default Smac2D', 'controller': 'default RPP', 'set': 'comma-separated config overrides',
+             'rviz': 'true (default) opens RViz; false for headless runs'}
     args = [DeclareLaunchArgument(k, default_value='', description=v) for k, v in helps.items()]
     # ROS_LOCALHOST_ONLY (used by the single-robot launch) breaks discovery once ~60 processes run: Fast DDS then only
     # looks at the first few localhost participant ids, so later processes (relays, agents) never see each other.

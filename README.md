@@ -18,7 +18,7 @@ Open `unity_project` in Unity 6000.0.84f1 and run **TerrainNav > Build Plant Yar
 
 ## Run
 
-Press Play, then `ros2 launch terrain_multirobot bringup_multirobot.launch.py profile:=reliable`,
+Press Play, then `ros2 launch terrain_multirobot bringup_multirobot.launch.py profile:=reliable` (opens RViz; `rviz:=false` to skip),
 or hands-free with the editor open: `python3 tools/test_multirobot.py --editor`.
 
 Details: [docs/MULTIROBOT.md](docs/MULTIROBOT.md). Sources: [docs/CREDITS.md](docs/CREDITS.md).

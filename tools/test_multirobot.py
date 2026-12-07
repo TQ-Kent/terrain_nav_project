@@ -87,7 +87,7 @@ def main():
         with open(launch_log, 'w') as log:
             procs.append(subprocess.Popen(
                 ['ros2', 'launch', 'terrain_multirobot', 'bringup_multirobot.launch.py', f'robots:={ROBOTS}',
-                 'profile:=reliable'],
+                 'profile:=reliable', 'rviz:=false'],
                 stdout=log, stderr=subprocess.STDOUT, start_new_session=True))
         start = time.time()
         # Unity right after the endpoint: the TF relays start 8 s into the launch and need /tf to exist
