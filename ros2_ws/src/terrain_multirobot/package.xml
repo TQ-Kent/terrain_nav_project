@@ -10,6 +10,7 @@
   <depend>rclpy</depend>
   <depend>terrain_navigation</depend>
   <depend>nav2_msgs</depend>
+  <exec_depend>terrain_nav_bringup</exec_depend>
   <depend>geometry_msgs</depend>
   <depend>tf2_ros_py</depend>
   <depend>tf2_msgs</depend>

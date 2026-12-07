@@ -74,7 +74,6 @@ controller_server:
     failure_tolerance: 0.3
     progress_checker_plugins: ["progress_checker"]
     goal_checker_plugins: ["general_goal_checker"]
-    # Selectable at runtime via /controller_selector (see terrain_navigation/set_algo).
     # "FollowPath" is the BT default id (DWB).
     controller_plugins: ["FollowPath", "MPPI", "RPP", "Graceful"]
 
@@ -239,8 +238,7 @@ global_costmap:
       robot_radius: 0.22
       resolution: 0.05
       track_unknown_space: true
-      # Maze variant: plan only through space the SLAM map has seen (static layer), so the
-      # planner never routes through unexplored space. goal_explorer sends frontier goals.
+      # the static layer is the known site map from map_server
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
@@ -270,7 +268,6 @@ planner_server:
   ros__parameters:
     use_sim_time: true
     expected_planner_frequency: 5.0
-    # Selectable at runtime via /planner_selector (see terrain_navigation/set_algo).
     # "GridBased" is the BT default id (NavFn).
     planner_plugins: ["GridBased", "Smac2D", "SmacHybrid", "ThetaStar"]
 

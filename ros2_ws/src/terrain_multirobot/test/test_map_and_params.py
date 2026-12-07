@@ -3,36 +3,26 @@ import sys
 
 import yaml
 
-from terrain_multirobot.map_tools import layout_to_grid, read_layout
-
 HERE = os.path.dirname(__file__)
 SRC = os.path.abspath(os.path.join(HERE, '..', '..'))
-LAYOUT = os.path.join(SRC, 'terrain_navigation', 'maps', 'maze_seed42.txt')
 PARAMS = os.path.join(SRC, 'terrain_navigation', 'config', 'nav2_params_maze.yaml')
+PKG = os.path.join(SRC, 'terrain_multirobot')
 
 
-def free_at(img, ox, oy, x, y):
-    col = int((x - ox) / 0.05)
-    row = len(img) - 1 - int((y - oy) / 0.05)
-    return img[row][col] == 254
-
-
-def test_start_cell_free_and_matches_headless_walls():
-    sys.path.insert(0, os.path.join(SRC, 'terrain_navigation'))
-    import numpy as np
-    from terrain_navigation.headless_sim import CHAR, ORIGIN_SHIFT, load_layout
-    wall = load_layout(LAYOUT)
-    img, ox, oy = layout_to_grid(read_layout(LAYOUT))
-    assert free_at(img, ox, oy, 0.0, 0.0)
-    mismatch = 0
-    for x in np.arange(-1.2, 11.0, 0.3):
-        for y in np.arange(-11.0, 1.2, 0.3):
-            cx = int(np.floor((-y + ORIGIN_SHIFT) / CHAR))
-            cz = int(np.floor((x + ORIGIN_SHIFT) / CHAR))
-            if 0 <= cx < wall.shape[0] and 0 <= cz < wall.shape[1]:
-                if wall[cx, cz] == free_at(img, ox, oy, x, y):
-                    mismatch += 1
-    assert mismatch == 0
+def test_start_and_tasks_have_room_on_the_map():
+    with open(os.path.join(PKG, 'maps', 'plant_yard.yaml')) as f:
+        info = yaml.safe_load(f)
+    with open(os.path.join(PKG, 'maps', info['image']), 'rb') as f:
+        _, size, _, pixels = f.read().split(b'\n', 3)
+    width, height = map(int, size.split())
+    with open(os.path.join(PKG, 'config', 'tasks_plant.yaml')) as f:
+        points = [(t['x'], t['y']) for t in yaml.safe_load(f)['tasks']]
+    res, (ox, oy, _) = info['resolution'], info['origin']
+    for x, y in points + [(0.0, 0.0), (0.0, 0.9), (0.0, -0.9)]:
+        col, row = int((x - ox) / res), height - 1 - int((y - oy) / res)
+        for dc in range(-5, 6):        # 0.25 m around the point
+            for dr in range(-5, 6):
+                assert pixels[(row + dr) * width + col + dc] == 254, (x, y)
 
 
 def test_namespace_params():

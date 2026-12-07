@@ -1,21 +1,9 @@
-# Single control file for the maze test (bringup_maze_2d.launch.py).
-# Edit values here, or override any value at launch without editing the file:
-#   ros2 launch terrain_nav_bringup bringup_maze_2d.launch.py set:=speed.max_linear=0.8,exploration.goal_weight=2
-# Use another file with  config:=/path/to/file.yaml
+# Navigation settings read by bringup_multirobot.launch.py.
+# Override any value at launch without editing:  set:=speed.max_linear=0.8,costmap.inflation_radius=0.6
 
-goal:
-  x: 10.0                 # map frame (m); map origin = robot start pose
-  y: -10.0                # default = far corner cell of MazeScene
-
-algorithms:
-  planner: GridBased      # GridBased | Smac2D | SmacHybrid | ThetaStar
-  controller: FollowPath  # FollowPath (DWB) | MPPI | RPP | Graceful
-
-nav2_profile: maze          # maze (static layer, plans only through seen space) | baseline_2d (checkpoint-2: fixed
-                            # 40x40 m costmap, unknown space treated as free)
-localization: ground_truth  # ground_truth (static identity map->odom) | slam (slam_toolbox localizes; snaps in corridors)
-simulator: unity            # unity (needs Unity in Play) | headless (built-in Python simulator, no Unity)
-rviz: true
+algorithms:               # set by the launch's planner:= / controller:= arguments
+  planner: Smac2D
+  controller: RPP
 
 # Speeds are written into DWB, MPPI, RPP, Graceful and velocity_smoother at launch.
 # Unity caps the real robot at AGVController maxLinearSpeed / maxRotationalSpeed on the robot
@@ -68,51 +56,9 @@ tolerance:
   progress_time: 2.0      # s without that movement before Nav2 reports failure and starts its recoveries (backup, spin). Nav2 default is 10;
                           # a shorter time frees a robot stuck at a wall sooner (4 s tried 2026-10-19, 2 s kept)
 
-# Adaptive speed governor (research prototype, see docs/GOVERNOR.md). Off = stock Nav2 chain:
-#   controller -> smoother -> collision_monitor -> /cmd_vel
-# On: smoother -> speed_governor -> collision_monitor (collision monitor input moves to /cmd_vel_governed).
-# v_max / accel / omega_max / max_reverse always come from speed.* above; every other key here is
-# passed to the node as a ROS parameter (see terrain_speed_governor/config/governor.yaml).
-governor:
-  enabled: false
-  a_lat_max: 0.6          # m/s^2 lateral acceleration budget for curve speed
-  clearance_full: 0.30    # m clearance at which clearance no longer limits speed
-  reaction_time: 0.30     # s   measured: <=0.22 s in headless sim (tools/measure_braking.py) + governor tick
-  braking_decel: 1.5      # m/s^2 75 % of the ~2.0 measured in headless sim (Unity not measured)
-
-exploration:              # goal_explorer node
-  mode: frontier          # frontier (explore toward goal) | direct (checkpoint-2 behaviour: send the goal at once)
-  max_time: 0.0           # s (sim time) before the test ends as 'timeout'; 0 = off
-  goal_weight: 1.0        # pull toward the goal when ranking frontiers (0 = nearest frontier)
-  clearance: 0.05         # m extra distance from costmap obstacles
-  tick_period: 0.25       # s between planning cycles (also re-plans at once when a target is reached)
-  min_frontier_cells: 3
-  switch_margin: 1.0      # m of score gain needed before switching frontier
-  blacklist_seconds: 30.0
-  goal_tolerance: 0.25    # m
-  stall_timeout: 40.0     # s (sim time) without moving before the test stops; 0 disables
-  stall_distance: 0.15    # m that counts as moving
-  chain_distance: 0.0     # m: within this distance of a frontier target the explorer sends the next frontier at once, so the robot
-                          # does not stop at every frontier; 0 = off (old behaviour)
-  recover_timeout: 0.0    # s (sim time) without moving / without progress after which the explorer drops its target and picks
-                          # another; 0 = off. Tried at 8 s in Unity (2026-10-19): did not clear the stalls, left off
-  start_delay: 20.0       # s after launch before exploration starts (Nav2 start-up)
-  result_file: ""         # JSON summary (outcome, sim time, path length, speed) is written here when set
-
-headless:                 # only used when simulator: headless
-  layout: ""             # maze text file (see tools/gen_maze.py); empty = built-in maze_seed42.txt
-  realtime_factor: 1.0    # >1 runs faster than real time if the CPU keeps up
-  robot_radius: 0.2       # m collision circle
-  max_linear: 1.0         # m/s  (mirrors the Unity prefab cap)
-  max_angular: 2.0        # rad/s
-  linear_accel: 2.0       # m/s^2
-  angular_accel: 6.0      # rad/s^2
-
 # Named override sets, used with  profile:=NAME  (set:= still wins over a profile).
 profiles:
-  # Reached the goal in 5 of 5 Unity runs (45.5 s median 47 s, range 34.6-61.0 s, 2026-10-19, maze seed 42,
-  # Smac2D + RPP, 0.8 m/s). The RPP look-ahead of 0.35 m (default 0.6 m) is what let the robot through the ~0.5 m gap:
-  # with 0.6 m the same setup was stuck at the gap for 90 s. See docs/SESSION_2026-10-19.md.
+  # tuned in Unity for Smac2D + RPP at 0.8 m/s
   reliable:
     speed.max_linear: 0.8
     speed.rotation_zone: 0.14
@@ -123,5 +69,3 @@ profiles:
     rpp.inflation_cost_scaling_factor: 3.0
     rpp.lookahead_dist: 0.35
     rpp.min_lookahead_dist: 0.25
-    exploration.chain_distance: 1.0
-    exploration.goal_weight: 2.0

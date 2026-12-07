@@ -1,4 +1,4 @@
-"""Load config/maze_test.yaml, apply overrides, and write the Nav2 params with the speeds in."""
+"""Load config/nav.yaml, apply overrides, and write the Nav2 params with the speeds in."""
 import copy
 import math
 import os
@@ -151,7 +151,7 @@ def _update_typed(dst, src):
         dst[k] = v
 
 
-def nav2_params(base_path, speed, tolerance=None, governor_enabled=False, costmap=None, rpp=None, planner=None):
+def nav2_params(base_path, speed, tolerance=None, costmap=None, rpp=None, planner=None):
     """Copy base Nav2 params with `speed` written into every controller and the smoother."""
     with open(base_path) as f:
         p = yaml.safe_load(f)
@@ -175,10 +175,6 @@ def nav2_params(base_path, speed, tolerance=None, governor_enabled=False, costma
     if speed.get('rotation_zone'):
         _rotation_zone(p['collision_monitor']['ros__parameters'], float(speed['rotation_zone']),
                        reverse_zone=bool(speed.get('reverse_zone', True)))
-    if governor_enabled:
-        # Insert the governor between smoother and collision monitor. The monitor stays the last
-        # stage before /cmd_vel and its thresholds are untouched.
-        p['collision_monitor']['ros__parameters']['cmd_vel_in_topic'] = 'cmd_vel_governed'
     if tolerance:
         c['general_goal_checker'].update(xy_goal_tolerance=float(tolerance['xy']),
                                          yaw_goal_tolerance=float(tolerance['yaw']))

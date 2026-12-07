@@ -60,7 +60,7 @@ def _setup(context):
     if not os.path.isabs(tasks):
         tasks = os.path.join(mr_dir, 'config', tasks)
 
-    config_path = os.path.join(bringup_dir, 'config', 'maze_test.yaml')
+    config_path = os.path.join(bringup_dir, 'config', 'nav.yaml')
     overrides = maze_config.profile_overrides(config_path, arg('profile'))
     # wall clearance: paths that hug walls (nearest lidar 0.17-0.23 m) got the robots held by the Collision Monitor;
     # wider inflation plus a higher Smac2D cost weight keeps them in the corridor middle (docs/MULTIROBOT.md)
@@ -114,7 +114,7 @@ def _setup(context):
 
 def generate_launch_description():
     helps = {'robots': 'number of robots (default 3)', 'lean': 'true (default) starts only the Nav2 servers used here; false = stock navigation_launch.py', 'bundle': 'max tasks per robot (CBBA bundle size, default 2; use ceil(tasks/robots) or more)', 'map': 'Nav2 map YAML matching the Unity scene (default: plant_yard)', 'tasks': 'tasks YAML (default tasks_plant.yaml)',
-             'profile': "profile from maze_test.yaml, e.g. 'reliable'", 'planner': 'default Smac2D', 'controller': 'default RPP', 'set': 'comma-separated config overrides'}
+             'profile': "profile from nav.yaml, e.g. 'reliable'", 'planner': 'default Smac2D', 'controller': 'default RPP', 'set': 'comma-separated config overrides'}
     args = [DeclareLaunchArgument(k, default_value='', description=v) for k, v in helps.items()]
     # ROS_LOCALHOST_ONLY (used by the single-robot launch) breaks discovery once ~60 processes run: Fast DDS then only
     # looks at the first few localhost participant ids, so later processes (relays, agents) never see each other.
