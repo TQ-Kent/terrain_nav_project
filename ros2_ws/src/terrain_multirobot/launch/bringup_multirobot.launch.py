@@ -1,9 +1,9 @@
 """Several Unity robots, one Nav2 stack each, and CBBA task allocation between them.
 
-Prerequisite: Unity scene built with TerrainNav > Build Maze Scene (N robots), in Play.
-  ros2 launch terrain_multirobot bringup_multirobot.launch.py robots:=3 tasks:=tasks_demo.yaml profile:=reliable
+Prerequisite: Unity scene built with TerrainNav > Build Plant Yard (3 robots), in Play.
+  ros2 launch terrain_multirobot bringup_multirobot.launch.py profile:=reliable
 
-Shared: ROS-TCP-Endpoint, /map from a map server (the maze is known in this version), map->odom identity,
+Shared: ROS-TCP-Endpoint, /map from a map server (the site is known in this version), map->odom identity,
 task list. Per robot k (namespace robotK): TF relay (and peer obstacles), Nav2, CBBA agent.
 """
 import os
@@ -17,7 +17,6 @@ from launch_ros.descriptions import ParameterFile
 from nav2_common.launch import RewrittenYaml
 
 from terrain_nav_bringup import maze_config
-from terrain_multirobot.map_tools import write_map
 
 
 # Nav2 servers this project uses. navigation_launch.py also starts route, waypoint and docking servers that nothing here
@@ -57,7 +56,7 @@ def _setup(context):
     bringup_dir = get_package_share_directory('terrain_nav_bringup')
     nav_dir = get_package_share_directory('terrain_navigation')
 
-    tasks = arg('tasks') or 'tasks_demo.yaml'
+    tasks = arg('tasks') or 'tasks_plant.yaml'
     if not os.path.isabs(tasks):
         tasks = os.path.join(mr_dir, 'config', tasks)
 
@@ -72,7 +71,7 @@ def _setup(context):
     cfg = maze_config.merged(config_path, overrides)
     print(f'[bringup_multirobot] {n} robots, tasks {tasks}, overrides {overrides}')
 
-    map_yaml = write_map(arg('layout') or os.path.join(nav_dir, 'maps', 'maze_seed42.txt'), '/tmp/terrain_multirobot_map/maze')
+    map_yaml = arg('map') or os.path.join(mr_dir, 'maps', 'plant_yard.yaml')
     base = maze_config.nav2_params(os.path.join(nav_dir, 'config', 'nav2_params_maze.yaml'), cfg['speed'],
                                   cfg.get('tolerance'), costmap=cfg.get('costmap'), rpp=cfg.get('rpp'),
                                   planner=cfg.get('planner'))
@@ -114,7 +113,7 @@ def _setup(context):
 
 
 def generate_launch_description():
-    helps = {'robots': 'number of robots (default 3)', 'lean': 'true (default) starts only the Nav2 servers used here; false = stock navigation_launch.py', 'bundle': 'max tasks per robot (CBBA bundle size, default 2; use ceil(tasks/robots) or more)', 'layout': 'maze layout file, the same one the Unity scene was built from (default: seed-42 maze)', 'tasks': 'tasks YAML (default tasks_demo.yaml)',
+    helps = {'robots': 'number of robots (default 3)', 'lean': 'true (default) starts only the Nav2 servers used here; false = stock navigation_launch.py', 'bundle': 'max tasks per robot (CBBA bundle size, default 2; use ceil(tasks/robots) or more)', 'map': 'Nav2 map YAML matching the Unity scene (default: plant_yard)', 'tasks': 'tasks YAML (default tasks_plant.yaml)',
              'profile': "profile from maze_test.yaml, e.g. 'reliable'", 'planner': 'default Smac2D', 'controller': 'default RPP', 'set': 'comma-separated config overrides'}
     args = [DeclareLaunchArgument(k, default_value='', description=v) for k, v in helps.items()]
     # ROS_LOCALHOST_ONLY (used by the single-robot launch) breaks discovery once ~60 processes run: Fast DDS then only

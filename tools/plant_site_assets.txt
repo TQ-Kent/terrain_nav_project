@@ -1,0 +1,197 @@
+BearAnimator.controller
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_Attack1.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_Attack2.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_Attack3.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_Attack5.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_Buff.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_Death.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_Eat.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_GetHitFromFront.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_Idle.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_IdleCombat.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_Jump.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_RunBackward.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_RunForward.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_Sit.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_Sleep.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_StunnedLoop.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_WalkBackward.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Animations/Bear_WalkForward.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Materials/Bear_4.mat
+Blink/Art/Animals/Stylized/Bear/Bear_Materials/bear.mat
+Blink/Art/Animals/Stylized/Bear/Bear_Meshes/Bear.fbx
+Blink/Art/Animals/Stylized/Bear/Bear_Prefabs/BearAnimator.controller
+Blink/Art/Animals/Stylized/Bear/Bear_Prefabs/Bear_4.prefab
+Blink/Art/Animals/Stylized/Bear/Bear_Textures/Stylized_Bear_AO.png
+Blink/Art/Animals/Stylized/Bear/Bear_Textures/Stylized_Bear_Albedo4.png
+Blink/Art/Animals/Stylized/Bear/Bear_Textures/Stylized_Bear_Emissive.png
+Blink/Art/Animals/Stylized/Bear/Bear_Textures/Stylized_Bear_Normal.png
+Camping Low Poly Pack Lite/Materials/Camp_Atlas.mat
+Camping Low Poly Pack Lite/Materials/Camp_Atlas_Emissive.mat
+Camping Low Poly Pack Lite/Models/Camp_Tent.fbx
+Camping Low Poly Pack Lite/Models/Campfire.fbx
+Camping Low Poly Pack Lite/Models/Camping_Chair.fbx
+Camping Low Poly Pack Lite/Models/Canned_Food_Open.fbx
+Camping Low Poly Pack Lite/Models/Grass.fbx
+Camping Low Poly Pack Lite/Models/Rock.fbx
+Camping Low Poly Pack Lite/Models/Tree_A.fbx
+Camping Low Poly Pack Lite/Models/Tree_B.fbx
+Camping Low Poly Pack Lite/Prefabs/Grass.prefab
+Camping Low Poly Pack Lite/Prefabs/Rock.prefab
+Camping Low Poly Pack Lite/Prefabs/Tree_A.prefab
+Camping Low Poly Pack Lite/Prefabs/Tree_B.prefab
+Camping Low Poly Pack Lite/Textures/Camp_Atlas.png
+Camping Low Poly Pack Lite/Textures/Camp_Atlas_Emissive.png
+Customizable Skybox/Stylized Sky/Materials/Night2.mat
+Customizable Skybox/Stylized Sky/Shaders/Stylized Sky.shader
+Floreswa/Models/male01_1.fbx
+Floreswa/Models/male01_2.fbx
+Floreswa/Models/male01_3.fbx
+Floreswa/Prefabs/male01_1.prefab
+Floreswa/Prefabs/male01_2.prefab
+Floreswa/Prefabs/male01_3.prefab
+Low Poly Environment Starter Kit/Prefabs/HDRP/Rocks/Rock 1.prefab
+Low Poly Environment Starter Kit/Prefabs/HDRP/Rocks/Rock 12.prefab
+Low Poly Environment Starter Kit/Prefabs/HDRP/Rocks/Rock 4.prefab
+Low Poly Environment Starter Kit/Prefabs/HDRP/Rocks/Rock 6.prefab
+Low Poly Environment Starter Kit/Prefabs/HDRP/Rocks/Rock 8.prefab
+Low Poly Environment Starter Kit/Prefabs/HDRP/Rocks/Rock Arc.prefab
+Low Poly Environment Starter Kit/Prefabs/HDRP/Rocks/Rock Pile 1.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Other/Bush 1.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Other/Bush 2.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Other/Bush 3.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Other/Grass 1.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Other/Grass 2.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Rocks/Rock 1.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Rocks/Rock 2.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Rocks/Rock 4.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Trees/Pine 1.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Trees/Pine 2.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Trees/Tree 1.prefab
+Low Poly Environment Starter Kit/Prefabs/URP/Trees/Tree 2.prefab
+Low Poly Environment Starter Kit/Source/Material/HDRP/Rock.mat
+Low Poly Environment Starter Kit/Source/Material/URP/Bush.mat
+Low Poly Environment Starter Kit/Source/Material/URP/Grass.mat
+Low Poly Environment Starter Kit/Source/Material/URP/Ground.mat
+Low Poly Environment Starter Kit/Source/Material/URP/Leaves 2.mat
+Low Poly Environment Starter Kit/Source/Material/URP/Pine Bark.mat
+Low Poly Environment Starter Kit/Source/Material/URP/Rock.mat
+Low Poly Environment Starter Kit/Source/Material/URP/Tree Bark.mat
+Low Poly Environment Starter Kit/Source/Meshes/Other/Bush_1.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Other/Bush_2.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Other/Bush_3.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Other/Grass_1.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Other/Grass_2.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Rocks/Rock_Arc.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Rocks/Rock_Pile_1.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Rocks/Stone_1.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Rocks/Stone_12.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Rocks/Stone_2.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Rocks/Stone_4.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Rocks/Stone_6.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Rocks/Stone_8.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Trees/Pine1.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Trees/Pine2.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Trees/Tree_1.fbx
+Low Poly Environment Starter Kit/Source/Meshes/Trees/Tree_2.fbx
+Low Poly Environment Starter Kit/Source/Shader/HDRP/Color_HDRP.shadergraph
+Low Poly Environment Starter Kit/Source/Shader/URP/Color.shadergraph
+Low Poly Environment Starter Kit/Source/Textues/Grass.png
+Low Poly Environment Starter Kit/Source/Textues/Pine.png
+Low Poly Environment Starter Kit/Source/Textues/Water 1.png
+MaximeBrunoni/BridgesPack/Art/Materials/BridgePontoon.mat
+MaximeBrunoni/BridgesPack/Art/Materials/Transp.mat
+MaximeBrunoni/BridgesPack/Art/Meshes/BridgePontoon.fbx
+MaximeBrunoni/BridgesPack/Art/Textures/BridgeHanging/bridge_hanging_01_Normal.png
+MaximeBrunoni/BridgesPack/Art/Textures/BridgePontoon/bridge_pontoon_01_AlbedoTransparency.png
+MaximeBrunoni/BridgesPack/Art/Textures/BridgePontoon/bridge_pontoon_01_MetallicSmoothness.png
+MaximeBrunoni/BridgesPack/Art/Textures/BridgePontoon/bridge_pontoon_01_Normal.png
+MaximeBrunoni/BridgesPack/Prefabs/BridgePontoon.prefab
+New Terrain.asset
+NuclearPlant/Materials/Asphalt_Mat.mat
+NuclearPlant/Materials/BeaconBulb_Mat.mat
+NuclearPlant/Materials/CeramicWhite_Mat.mat
+NuclearPlant/Materials/ConcreteDark_Mat.mat
+NuclearPlant/Materials/ConcreteDome_Mat.mat
+NuclearPlant/Materials/Concrete_Mat.mat
+NuclearPlant/Materials/ControlWindowGlow_Mat.mat
+NuclearPlant/Materials/CoolPipe_Mat.mat
+NuclearPlant/Materials/CoreCherenkov_Mat.mat
+NuclearPlant/Materials/GlassWindow_Mat.mat
+NuclearPlant/Materials/Gravel_Mat.mat
+NuclearPlant/Materials/HazardYellow_Mat.mat
+NuclearPlant/Materials/HotPipe_Mat.mat
+NuclearPlant/Materials/IndustrialBlue_Mat.mat
+NuclearPlant/Materials/Mat_ChemicalPuddle.mat
+NuclearPlant/Materials/Mat_ConcreteDark.mat
+NuclearPlant/Materials/Mat_ConcreteLight.mat
+NuclearPlant/Materials/Mat_ConcretePad.mat
+NuclearPlant/Materials/Mat_FenceWire.mat
+NuclearPlant/Materials/Mat_ForestGravelRoad.mat
+NuclearPlant/Materials/Mat_ForestRoadShoulder.mat
+NuclearPlant/Materials/Mat_HazardRingArc.mat
+NuclearPlant/Materials/Mat_HazardRingGas.mat
+NuclearPlant/Materials/Mat_HazardRingRad.mat
+NuclearPlant/Materials/Mat_HazardRingSteam.mat
+NuclearPlant/Materials/Mat_IntakeGrille.mat
+NuclearPlant/Materials/Mat_NaturalGrassSkirt.mat
+NuclearPlant/Materials/Mat_ParticleArcSpark.mat
+NuclearPlant/Materials/Mat_ParticleDarkSmoke.mat
+NuclearPlant/Materials/Mat_ParticleRadMist.mat
+NuclearPlant/Materials/Mat_ParticleSteamJet.mat
+NuclearPlant/Materials/Mat_ParticleToxicGas.mat
+NuclearPlant/Materials/Mat_PipeCoolingCold.mat
+NuclearPlant/Materials/Mat_RetainingStone.mat
+NuclearPlant/Materials/Mat_RoadAsphalt.mat
+NuclearPlant/Materials/Mat_SafetyYellow.mat
+NuclearPlant/Materials/Mat_SteelDark.mat
+NuclearPlant/Materials/Mat_WarningRed.mat
+NuclearPlant/Materials/Mat_WoodPost.mat
+NuclearPlant/Materials/Mat_WorkerBoots_Brown.mat
+NuclearPlant/Materials/Mat_WorkerDistressBeacon.mat
+NuclearPlant/Materials/Mat_WorkerHelmetBand.mat
+NuclearPlant/Materials/Mat_WorkerHelmet_White.mat
+NuclearPlant/Materials/Mat_WorkerHelmet_Yellow.mat
+NuclearPlant/Materials/Mat_WorkerJacket_HiVisOrange.mat
+NuclearPlant/Materials/Mat_WorkerJacket_HiVisYellow.mat
+NuclearPlant/Materials/Mat_WorkerPants_Navy.mat
+NuclearPlant/Materials/PowerLine_Mat.mat
+NuclearPlant/Materials/RotorGold_Mat.mat
+NuclearPlant/Materials/SafetyGreen_Mat.mat
+NuclearPlant/Materials/SafetyRed_Mat.mat
+NuclearPlant/Materials/SteamPuff_Mat.mat
+NuclearPlant/Materials/SteelDark_Mat.mat
+NuclearPlant/Materials/SteelLight_Mat.mat
+NuclearPlant/Materials/TurbineTeal_Mat.mat
+NuclearPlant/Materials/Walkway_Mat.mat
+NuclearPlant/Materials/WaterBasin_Mat.mat
+NuclearPlant/Meshes/CampsiteSpurPath.asset
+NuclearPlant/Meshes/ContainmentDomeCap.asset
+NuclearPlant/Meshes/CoolingTowerHyperboloid.asset
+NuclearPlant/Meshes/HazardZoneRing.asset
+NuclearPlant/Meshes/NatureForestRoadRibbon.asset
+NuclearPlant/Meshes/NatureForestRoadShoulder.asset
+NuclearPlant/Meshes/PlantLandscapeEmbankment.asset
+NuclearPlant/Meshes/WorkerHardHatBand.asset
+NuclearPlant/Meshes/WorkerHardHatShell.asset
+NuclearPlant/Scripts/NuclearPlantHazardManager.cs
+NuclearPlant/Scripts/NuclearPlantSimulator.cs
+NuclearPlant/Scripts/NuclearPlantVFXController.cs
+NuclearPlant/Scripts/WorkerAI.cs
+NuclearPlant/Scripts/WorkerRigAnimator.cs
+NuclearPlant/Textures/SteamPuff.png
+Scenes/SampleScene.unity
+Settings/SampleSceneProfile.asset
+SimpleNaturePack/Materials/NaturePackLite_Texture_1.mat
+SimpleNaturePack/Materials/Water.mat
+SimpleNaturePack/Materials/WaterShaderGraph.shadergraph
+SimpleNaturePack/Models/Branch_01.fbx
+SimpleNaturePack/Models/Rock_01.fbx
+SimpleNaturePack/Models/Rock_02.fbx
+SimpleNaturePack/Models/Rock_03.fbx
+SimpleNaturePack/Models/Stump_01.fbx
+SimpleNaturePack/Models/Tree_01.fbx
+SimpleNaturePack/PhysicsMaterial.physicMaterial
+SimpleNaturePack/Textures/NaturePackLite_Texture_01.png
+SimpleNaturePack/Textures/R.jpg
+SimpleNaturePack/Textures/TerrainLayer.terrainlayer

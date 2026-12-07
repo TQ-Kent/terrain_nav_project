@@ -2,7 +2,7 @@
 """End-to-end 3-robot test: Unity in batch-mode Play + bringup_multirobot, pass when every task is done.
 
     source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash
-    python3 tools/test_multirobot.py [--timeout 480] [--min-done 10]
+    python3 tools/test_multirobot.py [--timeout 480] [--min-done 4]
 
 Default: the Unity editor must be closed. --editor presses Play in the open editor instead (com.unity.pipeline). Logs go to unity_project/Logs/multirobot_*.log.
 """
@@ -42,7 +42,7 @@ def stop(proc):
             pass
 
 
-SCENE = 'Assets/Scenes/Maze_big10_s301_3robots.unity'
+SCENE = 'Assets/Scenes/PlantYard.unity'
 
 
 def editor(*args):
@@ -58,7 +58,7 @@ def main():
     ap.add_argument('--editor', action='store_true', help='use the already open Unity editor')
     a = ap.parse_args()
 
-    tasks_file = os.path.join(ROOT, 'ros2_ws/src/terrain_multirobot/config/tasks_big.yaml')
+    tasks_file = os.path.join(ROOT, 'ros2_ws/src/terrain_multirobot/config/tasks_plant.yaml')
     with open(tasks_file) as f:
         total = len(yaml.safe_load(f)['tasks'])
     need = total if a.min_done is None else a.min_done
@@ -87,8 +87,7 @@ def main():
         with open(launch_log, 'w') as log:
             procs.append(subprocess.Popen(
                 ['ros2', 'launch', 'terrain_multirobot', 'bringup_multirobot.launch.py', f'robots:={ROBOTS}',
-                 'profile:=reliable', f'layout:={ROOT}/tools/mazes/maze_big10_s301.txt',
-                 'tasks:=tasks_big.yaml', 'bundle:=4'],
+                 'profile:=reliable'],
                 stdout=log, stderr=subprocess.STDOUT, start_new_session=True))
         start = time.time()
         # Unity right after the endpoint: the TF relays start 8 s into the launch and need /tf to exist

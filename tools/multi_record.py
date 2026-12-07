@@ -149,6 +149,9 @@ def analyze(prefix):
     if not rows:
         print('no samples')
         return
+    # the recorder can outlive the run: samples after the sim clock stops would skew every ratio
+    last = max(float(r['sim']) for r in rows)
+    rows = rows[:next(i for i, r in enumerate(rows) if float(r['sim']) == last) + 1]
     wall0, wall1 = float(rows[0]['wall']), float(rows[-1]['wall'])
     sim0, sim1 = float(rows[0]['sim']), float(rows[-1]['sim'])
     print(f'wall {wall1 - wall0:.0f} s, sim {sim1 - sim0:.0f} s -> simulation speed {(sim1 - sim0) / max(wall1 - wall0, 1e-9):.2f}x real time')

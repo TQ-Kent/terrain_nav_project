@@ -66,7 +66,7 @@ namespace TerrainNavigation.Tools
             disc.transform.SetParent(transform);
             disc.transform.localScale = new Vector3(radius * 2f, 0.01f, radius * 2f);
             Destroy(disc.GetComponent<Collider>());
-            var material = new Material(Shader.Find("Standard"));
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             disc.GetComponent<Renderer>().material = material;
 
             var labelGo = new GameObject($"TaskLabel_{id}");

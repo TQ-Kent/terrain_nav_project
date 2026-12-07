@@ -22,3 +22,7 @@ __pycache__/
 
 # large third-party map source, not for git
 Final_map.zip
+# imported third-party art (public repo): rebuild with tools/import_plant_site.py
+unity_project/Assets/PlantSite/
+unity_project/Assets/PlantSite.meta
+unity_project/Assets/Scenes/PlantYard.unity*
