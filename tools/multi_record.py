@@ -11,9 +11,14 @@ Collision Monitor state (which polygon, which action), the nearest lidar return,
 and the simulation clock rate against wall time.
 """
 import csv
+import json
 import math
+import subprocess
 import sys
 import time
+
+ACTIONS = ['compute_path_to_pose', 'follow_path', 'spin', 'backup', 'wait', 'navigate_to_pose']
+
 
 COLUMNS = ['wall', 'sim', 'robot', 'x', 'y', 'yaw', 'v_nav', 'w_nav', 'v_smooth', 'v_final', 'w_final',
            'monitor', 'nearest_lidar', 'nearest_robot']
@@ -21,6 +26,7 @@ COLUMNS = ['wall', 'sim', 'robot', 'x', 'y', 'yaw', 'v_nav', 'w_nav', 'v_smooth'
 
 def record(prefix, n, seconds):
     import rclpy
+    from action_msgs.msg import GoalStatusArray
     from geometry_msgs.msg import Twist
     from nav2_msgs.msg import CollisionMonitorState
     from rclpy.node import Node
@@ -63,14 +69,36 @@ def record(prefix, n, seconds):
         node.create_subscription(LaserScan, f'/robot{k}/scan', scan(k), qos_profile_sensor_data)
         node.create_subscription(CollisionMonitorState, f'/robot{k}/collision_monitor_state', mon(k), 10)
 
+    goals = {}   # (robot, action, goal id) -> [first seen, ended, final status]
+
+    def status(k, action):
+        def cb(m):
+            for g in m.status_list:
+                e = goals.setdefault((k, action, bytes(g.goal_info.goal_id.uuid).hex()), [time.time(), None, 0])
+                if g.status >= 4 and e[1] is None:      # 4 succeeded, 5 canceled, 6 aborted
+                    e[1], e[2] = time.time(), g.status
+        return cb
+
+    for k in range(n):
+        for a in ACTIONS:
+            node.create_subscription(GoalStatusArray, f'/robot{k}/{a}/_action/status', status(k, a), 10)
+
+    cpu, odom_publishers = [], 0
     rows = []
     t_end = time.time() + seconds
     next_sample = time.time()
+    next_cpu = time.time() + 60
     while time.time() < t_end:
         rclpy.spin_once(node, timeout_sec=0.05)
         if time.time() < next_sample:
             continue
         next_sample += 0.2
+        if time.time() > next_cpu:
+            next_cpu += 30
+            out = subprocess.run(['ps', '-eo', 'pcpu=,comm='], capture_output=True, text=True).stdout
+            cpu.append([line.split(None, 1) for line in out.splitlines()])
+            odom_publishers = max(odom_publishers, sum(node.count_publishers(t) for t in
+                                                       ['/odom'] + [f'/robot{k}/odom' for k in range(n)]))
         poses = {}
         for k in range(n):
             try:
@@ -91,7 +119,29 @@ def record(prefix, n, seconds):
         w = csv.writer(f)
         w.writerow(COLUMNS)
         w.writerows(rows)
+    with open(prefix + '_events.json', 'w') as f:
+        json.dump({'goals': [[k, a, *v] for (k, a, _), v in goals.items()], 'cpu': cpu,
+                   'odom_publishers': odom_publishers}, f)
     print(f'{len(rows)} samples -> {prefix}_samples.csv')
+
+
+def analyze_events(prefix):
+    with open(prefix + '_events.json') as f:
+        ev = json.load(f)
+    print(f"\nodom publishers seen: {ev['odom_publishers']}")
+    print('action                  count  ok  aborted  total_s  median_s  max_s')
+    for a in ACTIONS:
+        g = [e for e in ev['goals'] if e[1] == a]
+        d = sorted(e[3] - e[2] for e in g if e[3] is not None)
+        if g:
+            print(f'{a:22s} {len(g):6d} {sum(e[4] == 4 for e in g):3d} {sum(e[4] == 6 for e in g):8d} '
+                  f'{sum(d):8.1f} {d[len(d) // 2] if d else 0:9.3f} {d[-1] if d else 0:6.1f}')
+    totals = {}
+    for snap in ev['cpu']:
+        for pcpu, comm in snap:
+            totals[comm] = totals.get(comm, 0.0) + float(pcpu) / len(ev['cpu'])
+    print('CPU % by process name (100 = one core):',
+          ', '.join(f'{c} {v:.0f}' for c, v in sorted(totals.items(), key=lambda x: -x[1])[:10]))
 
 
 def analyze(prefix):
@@ -150,5 +200,6 @@ if __name__ == '__main__':
         record(sys.argv[2], int(sys.argv[3]), float(sys.argv[4]) if len(sys.argv) > 4 else 240.0)
     elif len(sys.argv) == 3 and sys.argv[1] == 'analyze':
         analyze(sys.argv[2])
+        analyze_events(sys.argv[2])
     else:
         print(__doc__)
