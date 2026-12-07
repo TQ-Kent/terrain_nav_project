@@ -54,9 +54,10 @@ namespace TerrainNavigation.Tools
             // ROS (x forward, y left) -> Unity (x right, z forward): unity_x = -ros_y, unity_z = ros_x.
             var p = new Vector3(-t.y, 0.02f, t.x);
             m.disc.transform.position = p;
-            m.label.transform.position = p + new Vector3(0f, 0.05f, 0f);
+            // beside the disc: a robot parked on the task would sit under the text
+            m.label.transform.position = p + new Vector3(0f, 0.05f, -radius - 0.25f);
             m.material.color = t.done ? new Color(0.1f, 0.8f, 0.2f) : new Color(1f, 0.55f, 0.05f);
-            m.label.text = t.done ? $"T{t.id}\nR{t.robot}" : $"T{t.id}";
+            m.label.text = t.done ? $"T{t.id} R{t.robot}" : $"T{t.id}";
         }
 
         Marker Create(int id)
@@ -78,7 +79,7 @@ namespace TerrainNavigation.Tools
             label.characterSize = 0.06f;
             label.anchor = TextAnchor.MiddleCenter;
             label.alignment = TextAlignment.Center;
-            label.color = Color.black;
+            label.color = Color.white;
             labelGo.GetComponent<MeshRenderer>().material = m_Font.material;
             return new Marker { disc = disc, label = label, material = material };
         }

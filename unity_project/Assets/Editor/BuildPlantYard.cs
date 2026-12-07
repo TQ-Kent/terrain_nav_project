@@ -62,16 +62,25 @@ namespace TerrainNavigation.EditorTools
                     if (!worker.TryGetComponent<Rigidbody>(out _)) worker.gameObject.AddComponent<Rigidbody>().isKinematic = true;
                 }
 
-            // The road is 3 cm proud of the pad: a lip the small wheels catch on. One flat floor to drive on.
+            PlantYardLook.FixTreeMaterials(site);
+            PlantYardLook.UnstackFlatSurfaces(site);
+            PlantYardLook.FlattenUnderPad(site);
+            PlantYardLook.Light(site);
+            // Roads and walkways sit millimetres to centimetres above the pad: lips the small wheels catch on.
+            // Drop their colliders and drive on one flat floor.
+            foreach (var c in site.GetComponentsInChildren<Collider>())
+                if (!(c is TerrainCollider) && c.bounds.size.y < 6f && c.bounds.max.y > -0.05f && c.bounds.max.y < Low
+                    && c.bounds.max.x > XMin && c.bounds.min.x < XMax && c.bounds.max.z > ZMin && c.bounds.min.z < ZMax)
+                    Object.DestroyImmediate(c);
             var floor = new GameObject("YardFloor").AddComponent<BoxCollider>();
             floor.center = new Vector3((XMin + XMax) / 2f, -0.5f, (ZMin + ZMax) / 2f);
             floor.size = new Vector3(XMax - XMin, 1f, ZMax - ZMin);
 
-            AddRobots();
-            var view = new GameObject("Main Camera") { tag = "MainCamera" }.AddComponent<Camera>();
-            view.transform.position = new Vector3((XMin + XMax) / 2f, 20f, ZMin - 11f);
-            view.transform.LookAt(new Vector3((XMin + XMax) / 2f, 0f, (ZMin + ZMax) / 2f - 1f));
-            view.fieldOfView = 50f;
+            var targets = new List<Transform>();
+            var labels = new List<Transform>();
+            AddRobots(targets, labels);
+            PlantYardLook.AddCamera(targets.ToArray(), labels.ToArray(), new Vector3((XMin + XMax) / 2f, 26f, ZMin - 6f),
+                                    new Vector3((XMin + XMax) / 2f, 0f, (ZMin + ZMax) / 2f - 1f));
             new GameObject("TaskMarkers").AddComponent<TaskMarkerDisplay>();
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log($"{ScenePath} built");
@@ -129,7 +138,7 @@ namespace TerrainNavigation.EditorTools
                 $"origin: [{ZMin:0.###}, {-XMax:0.###}, 0.0]\nnegate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.196\n");
         }
 
-        static void AddRobots()
+        static void AddRobots(List<Transform> targets, List<Transform> labels)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/TurtleBot3ManualConfig.prefab");
             for (int k = 0; k < Robots; k++)
@@ -144,6 +153,8 @@ namespace TerrainNavigation.EditorTools
                 avoid.shape = NavMeshObstacleShape.Capsule;
                 avoid.radius = 0.5f;
                 avoid.height = 1f;
+                targets.Add(body.transform);
+                labels.Add(PlantYardLook.StyleRobot(robot, k));
             }
         }
     }

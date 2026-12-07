@@ -2,6 +2,9 @@
 
 Reference allocation implementation vendored in `terrain_multirobot/cbba/` (`simulate()` is the oracle in the tests).
 
+## Camera
+In the Game view: keys 1-3 follow one robot, 0 shows the overview, T resumes the automatic tour.
+
 ## How it fits together
 
 - Unity publishes one global `/tf`. With a `RobotNamespace` component on a robot, its topics are `/robotK/scan`, `/robotK/cmd_vel` and its frames `robotK/base_link`, ... `map` and `odom` stay shared (`map` -> `odom` identity, `odom` = Unity world origin), so a robot's pose in `map` is its true pose.
