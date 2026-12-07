@@ -12,6 +12,16 @@ def load(path):
         return yaml.safe_load(f)
 
 
+def profile_overrides(config_path, name):
+    """'k=v' overrides listed under `profiles.<name>` in the config file; [] when no name is given."""
+    if not name:
+        return []
+    prof = (load(config_path).get('profiles') or {}).get(name)
+    if prof is None:
+        raise RuntimeError(f"unknown profile '{name}' in {config_path}")
+    return [f'{k}={str(v).lower() if isinstance(v, bool) else v}' for k, v in prof.items()]
+
+
 def set_dotted(cfg, key, value):
     node = cfg
     parts = key.split('.')
@@ -80,11 +90,6 @@ _WHEEL_OUTER_Y = 0.144 + 0.018 / 2
 _PAD = 0.02
 _HW, _FRONT, _REAR = _WHEEL_OUTER_Y + _PAD, 0.069 + _PAD, 0.197 + _PAD
 FOOTPRINTS = {'waffle': [[_FRONT, _HW], [_FRONT, -_HW], [-_REAR, -_HW], [-_REAR, _HW]]}
-# Planning radius for the global costmap when a footprint is set. The rectangle's origin is off-centre, so its
-# inscribed radius is only 0.09 m and a planner using it routes through gaps the controller's footprint check
-# then refuses ("collision ahead"). 0.17 m = half the body width plus padding.
-PLANNING_RADIUS = {}   # opt-in only: costmap.planning_radius. {'waffle': 0.17} stalled in Unity (2026-10-19)
-
 
 def _costmap(p, cm):
     """Opt-in costmap shape: `footprint` (list of [x, y], base_footprint frame) replaces the
@@ -115,7 +120,6 @@ def _costmap(p, cm):
     fp = cm.get('footprint') or None
     plan_r = float(cm.get('planning_radius') or 0)
     if isinstance(fp, str):
-        plan_r = plan_r or PLANNING_RADIUS.get(fp, 0)
         fp = FOOTPRINTS[fp]
     cm = dict(cm, footprint=fp)
     if fp:
@@ -147,7 +151,7 @@ def _update_typed(dst, src):
         dst[k] = v
 
 
-def nav2_params(base_path, speed, tolerance=None, tag='', governor_enabled=False, costmap=None, rpp=None, planner=None):
+def nav2_params(base_path, speed, tolerance=None, governor_enabled=False, costmap=None, rpp=None, planner=None):
     """Copy base Nav2 params with `speed` written into every controller and the smoother."""
     with open(base_path) as f:
         p = yaml.safe_load(f)
@@ -199,7 +203,7 @@ def nav2_params(base_path, speed, tolerance=None, tag='', governor_enabled=False
     if rpp:
         _update_typed(p['controller_server']['ros__parameters']['RPP'], rpp)   # any RPP parameter, written as given
 
-    out = os.path.join(tempfile.gettempdir(), f'terrain_nav_params_maze_{os.getpid()}{tag}.yaml')
+    out = os.path.join(tempfile.gettempdir(), f'terrain_nav_params_maze_{os.getpid()}.yaml')
     with open(out, 'w') as f:
         yaml.safe_dump(p, f, sort_keys=False)
     return out
@@ -248,7 +252,6 @@ def default_algorithms(params_path, planner, controller):
 
     The BT only switches algorithm when it receives /planner_selector and /controller_selector; with three Nav2 stacks
     starting at once some robots never got the message and ran DWB at ~0.3 m/s while others ran RPP at 0.8 m/s."""
-    import copy
     with open(params_path) as f:
         p = yaml.safe_load(f)
     for server, key, default, chosen in (('controller_server', 'controller_plugins', 'FollowPath', controller),

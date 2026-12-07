@@ -15,16 +15,12 @@ namespace Unity.Robotics.Core
             UnityScaled,
         }
 
-        public const double k_NanoSecondsInSeconds = 1e9;
-
         static readonly DateTime k_UnixEpoch = new DateTime(1970, 1, 1, 0, 0, 0, 0);
         static readonly double k_StartTimeEpochSeconds = SecondsSinceUnixEpoch - Time.realtimeSinceStartupAsDouble;
 
         static double SecondsSinceUnixEpoch => (DateTime.Now - k_UnixEpoch).TotalSeconds;
         static double UnityUnscaledTimeSinceFrameStart =>
             Time.realtimeSinceStartupAsDouble - Time.unscaledTimeAsDouble;
-
-        public static double TimeSinceFrameStart => Now - FrameStartTimeInSeconds;
 
         public static double FrameStartTimeInSeconds
         {
@@ -69,22 +65,5 @@ namespace Unity.Robotics.Core
         public static double time => FrameStartTimeInSeconds;
         public static float deltaTime => DeltaTimeInSeconds;
 
-        public static double GetFrameTime(ClockMode temporaryMode)
-        {
-            var originalMode = Mode;
-            Mode = temporaryMode;
-            var t = FrameStartTimeInSeconds;
-            Mode = originalMode;
-            return t;
-        }
-
-        public static double GetNowTime(ClockMode temporaryMode)
-        {
-            var originalMode = Mode;
-            Mode = temporaryMode;
-            var t = NowTimeInSeconds;
-            Mode = originalMode;
-            return t;
-        }
     }
 }

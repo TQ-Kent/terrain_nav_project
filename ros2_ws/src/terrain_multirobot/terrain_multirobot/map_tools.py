@@ -5,13 +5,11 @@ ros_y = -unity x. The map frame is therefore the robot-0 start frame, as in the 
 """
 import os
 
+from terrain_navigation.layout import read_layout
+
 CHAR = 0.5
 ORIGIN_SHIFT = 1.25
 RESOLUTION = 0.05
-
-
-def read_layout(path):
-    return [r.rstrip('\n') for r in open(path) if not r.startswith('//') and r.strip()]
 
 
 def layout_to_grid(rows):

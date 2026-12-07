@@ -19,13 +19,7 @@ def _setup(context):
     config_path = arg('config') or os.path.join(bringup_dir, 'config', 'maze_test.yaml')
     # profile:=NAME applies the overrides listed under `profiles.NAME` in the config file first; set:= and the
     # single-value arguments below still win over it.
-    profile_overrides = []
-    if arg('profile'):
-        prof = (maze_config.load(config_path).get('profiles') or {}).get(arg('profile'))
-        if prof is None:
-            raise RuntimeError(f"unknown profile '{arg('profile')}' in {config_path}")
-        profile_overrides = [f'{k}={str(v).lower() if isinstance(v, bool) else v}' for k, v in prof.items()]
-    overrides = profile_overrides + [o for o in arg('set').split(',') if o.strip()]
+    overrides = maze_config.profile_overrides(config_path, arg('profile')) + [o for o in arg('set').split(',') if o.strip()]
     for name, key in (('planner', 'algorithms.planner'), ('controller', 'algorithms.controller'),
                       ('goal_x', 'goal.x'), ('goal_y', 'goal.y'), ('localization', 'localization'),
                       ('simulator', 'simulator')):

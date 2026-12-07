@@ -8,6 +8,7 @@
   <license>Apache-2.0</license>
 
   <depend>rclpy</depend>
+  <depend>terrain_navigation</depend>
   <depend>nav2_msgs</depend>
   <depend>geometry_msgs</depend>
   <depend>tf2_ros_py</depend>

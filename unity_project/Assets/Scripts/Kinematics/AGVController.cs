@@ -75,7 +75,6 @@ namespace TerrainNavigation.Kinematics
         }
 
         bool m_LoggedFirstCmd;
-        float m_NextDiagTime;
 
         [Tooltip("The TB3 URDF wheel inertia (~1e-5) is too small for Unity 6's solver to track a velocity drive; the wheels never spin. This overrides it.")]
         public float wheelInertia = 1e-3f;
@@ -91,22 +90,8 @@ namespace TerrainNavigation.Kinematics
             wA2.inertiaTensor = tensor;
         }
 
-        void LogDiagnostics()
-        {
-            if (Time.time < m_NextDiagTime || Time.time - lastCmdReceived > ROSTimeout) return;
-            m_NextDiagTime = Time.time + 5f;
-            var root = GetComponent<ArticulationBody>();
-            Debug.Log($"AGV diag: mode={mode} cmdAge={Time.time - lastCmdReceived:F2}s lin={rosLinear:F2} ang={rosAngular:F2} " +
-                      $"wheelTarget(L,R)=({wA1.xDrive.targetVelocity:F1},{wA2.xDrive.targetVelocity:F1}) " +
-                      $"wheelJointVel(L,R)=({(wA1.jointVelocity.dofCount > 0 ? wA1.jointVelocity[0] : 0f):F2},{(wA2.jointVelocity.dofCount > 0 ? wA2.jointVelocity[0] : 0f):F2}) " +
-                      $"rootVel={(root != null ? root.linearVelocity.magnitude : -1f):F3} rootImmovable={(root != null && root.immovable)} " +
-                      $"sleeping(L,R)=({wA1.IsSleeping()},{wA2.IsSleeping()}) driveForce={(wA1.driveForce.dofCount > 0 ? wA1.driveForce[0] : 0f):F3} jointType={wA1.jointType} twist={wA1.twistLock} " +
-                      $"driveType={wA1.xDrive.driveType} forceLimit={wA1.xDrive.forceLimit} damping={wA1.xDrive.damping} wheel1={wheel1.name} wheel2={wheel2.name}");
-        }
-
         void FixedUpdate()
         {
-            LogDiagnostics();
             ApplyWheelInertia();
             if (mode == ControlMode.Keyboard)
             {

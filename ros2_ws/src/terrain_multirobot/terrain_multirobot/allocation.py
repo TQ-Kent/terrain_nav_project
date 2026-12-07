@@ -55,12 +55,6 @@ class RobotAllocator:
         return list(self.agent.path)
 
 
-def to_message(msg):
-    """Plain lists for a ROS message."""
-    return {'sender_id': msg.sender_id, 'winning_bid': list(msg.winning_bid_list),
-            'winning_agent': list(msg.winning_agent_list), 'timestamps': list(msg.timestamp_list)}
-
-
 def from_fields(sender_id, winning_bid, winning_agent, timestamps):
     return Message(int(sender_id), [float(v) for v in winning_bid],
                    [int(v) for v in winning_agent], [int(v) for v in timestamps])

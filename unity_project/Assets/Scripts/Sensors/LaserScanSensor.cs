@@ -32,7 +32,6 @@ namespace TerrainNavigation.Sensors
         public float ScanOffsetAfterPublish = 0f;
         public int NumMeasurementsPerScan = 360;
         public float TimeBetweenMeasurementsSeconds = 0f;
-        public string LayerMaskName = "";
 
         float m_CurrentScanAngleStart;
         float m_CurrentScanAngleEnd;

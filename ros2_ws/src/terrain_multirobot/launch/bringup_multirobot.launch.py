@@ -62,12 +62,7 @@ def _setup(context):
         tasks = os.path.join(mr_dir, 'config', tasks)
 
     config_path = os.path.join(bringup_dir, 'config', 'maze_test.yaml')
-    overrides = []
-    if arg('profile'):
-        prof = (maze_config.load(config_path).get('profiles') or {}).get(arg('profile'))
-        if prof is None:
-            raise RuntimeError(f"unknown profile '{arg('profile')}' in {config_path}")
-        overrides = [f'{k}={str(v).lower() if isinstance(v, bool) else v}' for k, v in prof.items()]
+    overrides = maze_config.profile_overrides(config_path, arg('profile'))
     # wall clearance: paths that hug walls (nearest lidar 0.17-0.23 m) got the robots held by the Collision Monitor;
     # wider inflation plus a higher Smac2D cost weight keeps them in the corridor middle (docs/MULTIROBOT.md)
     overrides += ['costmap.inflation_radius=0.7', 'planner.Smac2D.cost_travel_multiplier=4']

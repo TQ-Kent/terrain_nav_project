@@ -30,13 +30,14 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profi
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
+from terrain_navigation.layout import read_layout
 
 CHAR = 0.5
 SHIFT = 1.25
 
 
 def wall_cells(path):
-    rows = [r.rstrip('\n') for r in open(path) if not r.startswith('//') and r.strip()]
+    rows = read_layout(path)
     n = len(rows)
     cells = []
     for r, line in enumerate(rows):

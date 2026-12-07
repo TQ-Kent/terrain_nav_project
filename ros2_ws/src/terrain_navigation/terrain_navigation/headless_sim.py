@@ -21,12 +21,14 @@ from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import LaserScan
 from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 
+from terrain_navigation.layout import read_layout
+
 CHAR = 0.5            # m per layout character
 ORIGIN_SHIFT = 1.25   # cell (0,0) centre is the origin: char index c spans [c*CHAR-1.25, +CHAR]
 
 
 def load_layout(path):
-    rows = [r.rstrip('\n') for r in open(path) if not r.startswith('//') and r.strip()]
+    rows = read_layout(path)
     size = len(rows)
     wall = np.zeros((size, size), dtype=bool)      # wall[cx, cz]
     for r, line in enumerate(rows):
