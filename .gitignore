@@ -19,3 +19,6 @@ __pycache__/
 .vscode/
 __pycache__/
 *.pyc
+
+# large third-party map source, not for git
+Final_map.zip

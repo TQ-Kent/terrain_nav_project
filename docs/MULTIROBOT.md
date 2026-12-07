@@ -1,18 +1,18 @@
 # Multi-robot task allocation (CBBA) in Unity
 
-Branch `feature/multirobot`. Plan: `~/.claude/plans/cached-plotting-dongarra.md`. Reference implementation:
+Merged into `main` (2026-12-07). Reference implementation:
 `/home/ken/robotic/cbba_test` (Choi, Brunet, How 2009), vendored in `terrain_multirobot/terrain_multirobot/cbba/`.
 
-## Status (2026-10-26)
+## Status (2026-12-07)
 
 | Part | State |
 |---|---|
-| CBBA allocator per robot (`allocation.py`), async tests | done, 3 tests pass (random cases, 3 robots x 6 tasks: every task once, robots agree, score within 5 % of the lock-step reference) |
-| Messages `terrain_multirobot_msgs`, `cbba_agent`, `task_publisher`, `tf_relay` nodes | built; agent not yet run against a real Nav2 + simulator |
+| CBBA allocator per robot (`allocation.py`), async tests | done (random cases, 3 robots x 6 tasks: every task once, robots agree, score within 5 % of the lock-step reference) |
+| Messages, `cbba_agent`, `task_publisher`, `tf_relay` nodes | done, run with Nav2 and Unity |
 | Static maze map from the layout file (`map_tools.py`) | done, tested against the headless simulator's wall grid |
-| Per-robot Nav2 params (`maze_config.namespace_params`) and `bringup_multirobot.launch.py` | two namespaced Nav2 stacks start without errors **without Unity**; no robot has driven yet |
-| Unity: `RobotNamespace`, namespaced cmd_vel, scan, TF; menus for 2/3/4 robots | built and run with 3 robots |
-| Unity task markers (`TaskMarkerDisplay`), no goal marker in multi-robot scenes, any maze size (`gen_maze.py --cells`) | written, not yet compiled or run in Unity |
+| Per-robot Nav2 params and `bringup_multirobot.launch.py` | done, 3 robots drive |
+| Unity: namespaced topics and TF, 2/3/4-robot menus, task markers, any maze size | built; 3 robots run (marker appearance not re-checked on 2026-12-07) |
+| Automated end-to-end test (`tools/test_multirobot.py`) | `--editor` mode passed once: 10 of 10 tasks, 229 s including startup; batch mode (editor closed) not yet run |
 | Robot-robot avoidance, `localization:=slam`, range-limited links, path-length scoring | not done |
 
 ## How it fits together
@@ -23,6 +23,15 @@ Branch `feature/multirobot`. Plan: `~/.claude/plans/cached-plotting-dongarra.md`
 - Each `cbba_agent` loops at 2 Hz: read the other robots' `/cbba/messages`, resolve conflicts, bid, broadcast. When its state is unchanged for 6 steps and it has heard every robot, it sends its path to its own Nav2 task by task. Scoring uses straight-line distance (a wall makes this wrong; path-length scoring is next).
 
 ## Run
+
+Automated (3 robots, big maze; passes when all 10 tasks are done). With the Unity editor open on the project:
+```bash
+source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash     # after colcon build
+python3 tools/test_multirobot.py --editor                                 # --min-done 8 loosens the pass mark
+```
+Logs: `unity_project/Logs/multirobot_*.log`.
+
+Manual:
 
 Large 20 m maze (10 x 10 cells, 10 tasks, no goal marker; tasks shown in Unity as orange discs that turn green with the robot number when done):
 ```bash
