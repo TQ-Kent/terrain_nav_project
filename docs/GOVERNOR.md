@@ -32,7 +32,7 @@ controller_server ─► /cmd_vel_nav ─► velocity_smoother ─► /cmd_vel_s
 
 Verified against the code: `navigation_launch.py` hard-codes the controller output
 (`cmd_vel_nav`) and the smoother input, so the governor sits **after** the smoother, not before
-it as TASK.md sketched. The only input remap needed is `collision_monitor.cmd_vel_in_topic`
+it as the original task spec sketched. The only input remap needed is `collision_monitor.cmd_vel_in_topic`
 (`cmd_vel_smoothed` → `cmd_vel_governed`), written by `maze_config.nav2_params(...,
 governor_enabled=True)`. No Nav2 file is modified. The Collision Monitor is still the last stage
 and its thresholds are unchanged. The governor only ever reduces the linear speed magnitude of
@@ -113,7 +113,7 @@ judged from scan beams only; stale-data timeouts are heuristics, not derived fro
 v_conf)`, then a creep floor `min_speed` (0.05 m/s) when only curvature or clearance limits the
 speed and there is room, then a rate limit (`accel`, `decel`, `emergency_decel` for braking /
 confidence / fault reductions), and finally `v_out ≤ |v_in|`. The binding bound is reported as
-`reason`. Differences from the TASK.md formulation: the clearance floor, the preview term, the
+`reason`. Differences from the the original task spec formulation: the clearance floor, the preview term, the
 creep floor and hysteresis on faults.
 
 **Steering.** Angular velocity is scaled by `v_out/|v_in|` to keep the commanded arc, but never

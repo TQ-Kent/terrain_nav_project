@@ -1,7 +1,6 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using TerrainNavigation.Network;
 
 namespace TerrainNavigation.EditorTools
 {
@@ -48,10 +47,6 @@ namespace TerrainNavigation.EditorTools
             {
                 Debug.LogWarning("TurtleBot3ManualConfig.prefab not found");
             }
-
-            // ROS Test Publisher GameObject
-            var rosTestGo = new GameObject("ROSTestPublisher");
-            rosTestGo.AddComponent<ROSTestPublisher>();
         }
 
         public static void SaveScene(string path, bool setAsBuildScene = true)

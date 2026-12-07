@@ -53,7 +53,14 @@ def main(args=None):
         pubs.append((node.create_publisher(String, 'planner_selector', qos), opts.planner))
     if opts.controller:
         pubs.append((node.create_publisher(String, 'controller_selector', qos), opts.controller))
-    time.sleep(0.5)  # let discovery match the BT subscriber
+    # Wait until the BT navigator's selector nodes are matched: a fixed sleep was not enough with three Nav2 stacks on
+    # one machine (a robot then silently kept the default DWB controller).
+    deadline = time.time() + 30.0
+    while time.time() < deadline and any(pub.get_subscription_count() == 0 for pub, _ in pubs):
+        time.sleep(0.2)
+    for pub, _ in pubs:
+        if pub.get_subscription_count() == 0:
+            node.get_logger().warn(f'{pub.topic_name}: no subscriber after 30 s, publishing anyway (latched)')
     for pub, value in pubs:
         pub.publish(String(data=value))
         node.get_logger().info(f'{pub.topic_name} -> {value}')

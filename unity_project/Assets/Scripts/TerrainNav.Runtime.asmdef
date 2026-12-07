@@ -1,0 +1,9 @@
+{
+    "name": "TerrainNav.Runtime",
+    "references": [
+        "Unity.Robotics.ROSTCPConnector",
+        "Unity.Robotics.ROSTCPConnector.Messages",
+        "Unity.Robotics.ROSTCPConnector.MessageGeneration",
+        "Unity.Robotics.UrdfImporter"
+    ]
+}

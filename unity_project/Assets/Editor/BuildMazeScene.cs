@@ -9,16 +9,91 @@ namespace TerrainNavigation.EditorTools
     // Same seed -> same maze, so every algorithm is tested on identical geometry.
     public static class BuildMazeScene
     {
-        const int Cells = 6;            // maze is Cells x Cells
+        static int Cells = 6;           // maze is Cells x Cells (set from the layout file when one is loaded)
         const int CellChars = 4;        // 3 open characters + 1 wall character per cell
         const float Char = 0.5f;        // metres per character -> 1.5 m corridors, 0.5 m walls, 2 m pitch
         const float WallHeight = 1.0f;
         const int Seed = 42;
         const int ExtraOpenings = 4;    // knocked-out walls so the maze has loops (alternative routes)
 
+        // Robots in the next scene built (1 = the original single robot with un-namespaced topics).
+        static int s_RobotCount = 1;
+
+        // Same seed-42 maze with N namespaced robots (robot0..robotN-1), one per cell along the bottom row,
+        // 2 m apart. Topics: /robotK/scan, /robotK/cmd_vel; TF frames robotK/base_link, ...
+        [MenuItem("TerrainNav/Build Maze Scene (3 robots)")]
+        public static void CreateMazeScene3Robots() => CreateMultiRobot(3);
+
+        [MenuItem("TerrainNav/Build Maze Scene (2 robots)")]
+        public static void CreateMazeScene2Robots() => CreateMultiRobot(2);
+
+        static void CreateMultiRobot(int count)
+        {
+            s_RobotCount = count;
+            try
+            {
+                Cells = 6;
+                int size = Cells * CellChars + 1;
+                var wall = new bool[size, size];
+                for (int x = 0; x < size; x++)
+                    for (int z = 0; z < size; z++)
+                        wall[x, z] = true;
+                Carve(wall, new System.Random(Seed));
+                BuildFromWalls(wall, size, $"Assets/Scenes/MazeScene_{count}robots.unity", false);
+            }
+            finally { s_RobotCount = 1; }
+        }
+
+        // The first robot is already in the scene (BuildScene.BuildBase). Namespace it and add copies.
+        static void SetUpRobots(float cellPitch)
+        {
+            if (s_RobotCount <= 1) return;
+            var first = Object.FindFirstObjectByType<TerrainNavigation.Kinematics.AGVController>();
+            if (first == null) { Debug.LogWarning("BuildMazeScene: no robot found for multi-robot setup."); return; }
+            var rootGo = first.transform.root.gameObject;
+            var prefab = PrefabUtility.GetCorrespondingObjectFromSource(rootGo);
+            for (int k = 0; k < s_RobotCount; k++)
+            {
+                var robot = rootGo;
+                if (k > 0)
+                {
+                    robot = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                    robot.transform.position = rootGo.transform.position + new Vector3(k * cellPitch, 0, 0);
+                }
+                robot.name = $"robot{k}";
+                var ns = robot.GetComponent<TerrainNavigation.Core.RobotNamespace>();
+                if (ns == null) ns = robot.AddComponent<TerrainNavigation.Core.RobotNamespace>();
+                ns.robotNamespace = $"robot{k}";
+            }
+        }
+
+        // A layout file (tools/gen_maze.py, any size) with N namespaced robots, task markers and no goal marker.
+        // Scene: Assets/Scenes/Maze_<name>_<N>robots.unity. The ROS side reads the same file (layout:=).
+        [MenuItem("TerrainNav/Build Multi-Robot Scene From Layout (2 robots)...")]
+        public static void CreateMultiFromLayout2() => MultiFromLayoutDialog(2);
+        [MenuItem("TerrainNav/Build Multi-Robot Scene From Layout (3 robots)...")]
+        public static void CreateMultiFromLayout3() => MultiFromLayoutDialog(3);
+        [MenuItem("TerrainNav/Build Multi-Robot Scene From Layout (4 robots)...")]
+        public static void CreateMultiFromLayout4() => MultiFromLayoutDialog(4);
+
+        static void MultiFromLayoutDialog(int count)
+        {
+            var path = EditorUtility.OpenFilePanel("Maze layout", "tools/mazes", "txt");
+            if (string.IsNullOrEmpty(path)) return;
+            BuildMultiFromLayout(path, count);
+        }
+
+        public static void BuildMultiFromLayout(string layoutPath, int count)
+        {
+            s_RobotCount = count;
+            try { BuildFromLayout(layoutPath, SceneNameFor(layoutPath).Replace(".unity", $"_{count}robots.unity")); }
+            finally { s_RobotCount = 1; }
+        }
+
         [MenuItem("TerrainNav/Build Maze Scene")]
         public static void CreateMazeScene()
         {
+            Cells = 6;   // the built-in seeded maze is always 6 x 6 (a layout file may have changed it)
             int size = Cells * CellChars + 1;
             var wall = new bool[size, size];
             for (int x = 0; x < size; x++)
@@ -72,9 +147,10 @@ namespace TerrainNavigation.EditorTools
             var rows = new List<string>();
             foreach (var line in System.IO.File.ReadAllLines(layoutPath))
                 if (line.Length > 0 && !line.StartsWith("//")) rows.Add(line);
-            int size = Cells * CellChars + 1;
-            if (rows.Count != size)
-                throw new System.Exception($"Layout needs {size} rows, found {rows.Count}: {layoutPath}");
+            int size = rows.Count;
+            if ((size - 1) % CellChars != 0 || size < CellChars + 1)
+                throw new System.Exception($"Layout needs 4*cells+1 rows, found {rows.Count}: {layoutPath}");
+            Cells = (size - 1) / CellChars;
             var wall = new bool[size, size];
             for (int r = 0; r < size; r++)
             {
@@ -134,19 +210,29 @@ namespace TerrainNavigation.EditorTools
                 }
             }
 
-            // Visual-only goal marker in the far corner cell (no collider, so the lidar ignores it).
-            int goalChar = (Cells - 1) * CellChars + 2;
-            var goal = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            goal.name = "GoalMarker";
-            Object.DestroyImmediate(goal.GetComponent<Collider>());
-            goal.transform.position = new Vector3(Pos(goalChar), 0.01f, Pos(goalChar));
-            goal.transform.localScale = new Vector3(0.6f, 0.01f, 0.6f);
-            goal.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Standard")) { color = Color.green };
+            SetUpRobots(CellChars * Char);
 
-            // Timer + path trace on the robot (the object that carries AGVController).
-            var agv = Object.FindFirstObjectByType<TerrainNavigation.Kinematics.AGVController>();
-            if (agv != null) agv.gameObject.AddComponent<TerrainNavigation.Tools.RunTracker>().goal = goal.transform;
-            else Debug.LogWarning("BuildMazeScene: no AGVController found; RunTracker not added.");
+            int goalChar = (Cells - 1) * CellChars + 2;
+            if (s_RobotCount <= 1)
+            {
+                // Visual-only goal marker in the far corner cell (no collider, so the lidar ignores it).
+                var goal = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                goal.name = "GoalMarker";
+                Object.DestroyImmediate(goal.GetComponent<Collider>());
+                goal.transform.position = new Vector3(Pos(goalChar), 0.01f, Pos(goalChar));
+                goal.transform.localScale = new Vector3(0.6f, 0.01f, 0.6f);
+                goal.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Standard")) { color = Color.green };
+
+                // Timer + path trace on the robot (the object that carries AGVController).
+                var agv = Object.FindFirstObjectByType<TerrainNavigation.Kinematics.AGVController>();
+                if (agv != null) agv.gameObject.AddComponent<TerrainNavigation.Tools.RunTracker>().goal = goal.transform;
+                else Debug.LogWarning("BuildMazeScene: no AGVController found; RunTracker not added.");
+            }
+            else
+            {
+                // Multi-robot: no single goal and no single-robot timer. Tasks come from ROS (/cbba/task_markers).
+                new GameObject("TaskMarkers").AddComponent<TerrainNavigation.Tools.TaskMarkerDisplay>();
+            }
 
             BuildScene.SaveScene(scenePath, setAsBuildScene);
 

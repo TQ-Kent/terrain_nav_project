@@ -22,7 +22,7 @@ Use `source ~/robotic/terrain_nav_project/ros2_ws/install/setup.bash` in every n
 3. **Robotics → ROS Settings**: IP `127.0.0.1`, port `10000`, protocol **ROS2**.
 4. **TerrainNav → Build Main Scene** (creates `Assets/Scenes/MainScene.unity` with the TurtleBot prefab at the origin).
 
-**Pass:** zero compile errors; the Hierarchy shows `TurtleBot3ManualConfig`, `Ground`, `ROSTestPublisher`.
+**Pass:** zero compile errors; the Hierarchy shows `TurtleBot3ManualConfig` and `Ground`.
 **If it fails:**
 - Missing-script warnings on the prefab: remapped script GUIDs did not resolve. Reimport the prefab, or re-add the component by hand.
 - Meshes pink: URP material conversion needed. Select the materials, then Edit → Rendering → Materials → Convert Selected Built-in Materials to URP.
@@ -128,9 +128,9 @@ cd ~/robotic/terrain_nav_project/ros2_ws
 source /opt/ros/jazzy/setup.bash && source install/setup.bash
 ros2 launch terrain_nav_bringup bringup_maze_2d.launch.py goal_x:=10.0 goal_y:=-10.0
 ```
-Build first if needed: `colcon build --symlink-install`. Add `planner:=Smac2D controller:=MPPI` to pick algorithms. Other options (all optional; do not type square brackets): `goal_weight:=1.0` (pull of exploration toward the goal, 0 = nearest frontier first), `stall_timeout:=40.0`, `localization:=ground_truth|slam`. The goal is in the map frame, whose origin is the robot start (assumes the robot starts at the origin facing Unity +z).
+Build first if needed: `colcon build --symlink-install`. Add `planner:=Smac2D controller:=MPPI` to pick algorithms. Other options (all optional; do not type square brackets): `set:=exploration.goal_weight=1.0` (pull of exploration toward the goal, 0 = nearest frontier first), `set:=exploration.stall_timeout=40.0`, `localization:=ground_truth|slam`. The goal is in the map frame, whose origin is the robot start (assumes the robot starts at the origin facing Unity +z).
 3. About 20 s after launch `goal_explorer` starts. Watch its log: `frontier -> (x, y)` lines, then `GOAL -> ...` once the goal is reachable through known space, then `GOAL REACHED`.
-4. The test stops itself: if the robot moves less than 0.15 m for `stall_timeout` seconds (default 40, sim time) `goal_explorer` logs `STALLED`, writes the costmap it used to `/tmp/goal_explorer_stall.npz`, and the whole launch shuts down. Use `stall_timeout:=0` to disable.
+4. The test stops itself: if the robot moves less than 0.15 m for `stall_timeout` seconds (default 40, sim time) `goal_explorer` logs `STALLED`, writes the costmap it used to `/tmp/goal_explorer_stall.npz`, and the whole launch shuts down. Use `set:=exploration.stall_timeout=0` to disable.
 5. `localization:=ground_truth` (default) publishes a static identity `map->odom` (Unity's odom is the true pose) and runs `slam_toolbox` as a pure mapper (`slam_toolbox_2d_gt.yaml`: no scan matching, no loop closure, no TF). Use `localization:=slam` to let `slam_toolbox` localize. In the maze that mode snaps: `map->odom` jumped 1.8 m in 1 s in a long corridor (observed), the robot teleports in RViz, and the costmap splits.
 6. Change algorithms live with `set_algo` as in Stage 7.
 
