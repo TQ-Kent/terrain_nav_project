@@ -36,7 +36,7 @@ ros2 topic hz /robot0/scan
 ros2 topic echo /cbba/done
 ```
 
-Other launch arguments: `robots`, `tasks`, `map`, `bundle` (tasks per robot, default 2), `planner`, `controller`,
+Other launch arguments: `robots`, `tasks`, `map`, `bundle` (tasks per robot, default tasks divided by robots, rounded up), `planner`, `controller`,
 `lean` and `set` (override any value in `nav.yaml`).
 
 ### Packages
@@ -144,13 +144,14 @@ After these fixes, three runs completed 8, 9 and 10 of 10 tasks.
 
 ### 4. Plant yard
 
-3 robots, 4 tasks, times include startup.
+3 robots, 4 tasks unless noted, times include startup.
 
 | Stage | Result |
 |---|---|
 | First version | 3 of 3 runs completed all tasks, 64-83 s |
 | After removing the maze code | 57-61 s |
 | With new graphics | all tasks, 89 s and 69 s (one run each) |
+| 10 tasks (2026-12-07) | 2 of 2 runs completed all tasks, 82 and 86 s |
 
 ## Still open
 

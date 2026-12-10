@@ -6,6 +6,7 @@ Prerequisite: Unity scene built with TerrainNav > Build Plant Yard (3 robots), i
 Shared: ROS-TCP-Endpoint, /map from a map server (the site is known in this version), map->odom identity,
 task list. Per robot k (namespace robotK): TF relay (and peer obstacles), Nav2, CBBA agent.
 """
+import math
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -16,6 +17,7 @@ from launch_ros.actions import Node, PushRosNamespace, SetParameter
 from launch_ros.descriptions import ParameterFile
 from nav2_common.launch import RewrittenYaml
 
+from terrain_multirobot.task_publisher_node import load_tasks
 from terrain_nav_bringup import maze_config
 
 
@@ -59,6 +61,9 @@ def _setup(context):
     tasks = arg('tasks') or 'tasks_plant.yaml'
     if not os.path.isabs(tasks):
         tasks = os.path.join(mr_dir, 'config', tasks)
+
+    # room for every task: a robot never bids again after its bundle is driven
+    bundle = int(arg('bundle') or math.ceil(len(load_tasks(tasks)) / n))
 
     config_path = os.path.join(bringup_dir, 'config', 'nav.yaml')
     overrides = maze_config.profile_overrides(config_path, arg('profile'))
@@ -110,14 +115,14 @@ def _setup(context):
             Node(package='terrain_multirobot', executable='cbba_agent', name='cbba_agent', namespace=ns,
                  output='screen', parameters=[{
                      'robot_id': k, 'num_robots': n, 'namespace': ns, 'base_frame': f'{ns}/base_link',
-                     'speed': float(cfg['speed']['max_linear']), 'max_bundle': int(arg('bundle') or 2),
+                     'speed': float(cfg['speed']['max_linear']), 'max_bundle': bundle,
                      'use_sim_time': True}]),
         ]
     return actions
 
 
 def generate_launch_description():
-    helps = {'robots': 'number of robots (default 3)', 'lean': 'true (default) starts only the Nav2 servers used here; false = stock navigation_launch.py', 'bundle': 'max tasks per robot (CBBA bundle size, default 2; use ceil(tasks/robots) or more)', 'map': 'Nav2 map YAML matching the Unity scene (default: plant_yard)', 'tasks': 'tasks YAML (default tasks_plant.yaml)',
+    helps = {'robots': 'number of robots (default 3)', 'lean': 'true (default) starts only the Nav2 servers used here; false = stock navigation_launch.py', 'bundle': 'max tasks per robot (CBBA bundle size, default ceil(tasks/robots))', 'map': 'Nav2 map YAML matching the Unity scene (default: plant_yard)', 'tasks': 'tasks YAML (default tasks_plant.yaml)',
              'profile': "profile from nav.yaml, e.g. 'reliable'", 'planner': 'default Smac2D', 'controller': 'default RPP', 'set': 'comma-separated config overrides',
              'rviz': 'true (default) opens RViz; false for headless runs'}
     args = [DeclareLaunchArgument(k, default_value='', description=v) for k, v in helps.items()]

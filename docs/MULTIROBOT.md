@@ -32,6 +32,8 @@ To change the yard, edit the constants at the top of `unity_project/Assets/Edito
 3 of 3 runs completed all tasks, 64-83 s including startup, simulation at real time. Driving averages well below the
 0.8 m/s cap (about 0.4-0.5 m/s while moving); not yet tuned.
 
+With 10 tasks: 2 of 2 runs completed all of them, 82 and 86 s, with no "failed to make progress" aborts.
+
 ## Not done
 
 Speed tuning, range-limited links, path-length task scoring (straight-line distance is used), camera perception.
