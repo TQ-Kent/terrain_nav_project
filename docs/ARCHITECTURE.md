@@ -5,41 +5,7 @@ the difference. To install and run it, see the [README](../README.md).
 
 ## The whole system
 
-```mermaid
-flowchart TD
-    S[/"Scenario file<br>scenarios/*.json"/]
-
-    subgraph SIM["Simulator (pick one)"]
-        PY["Python<br>sim.py"]
-        UN["Unity<br>Scenario.unity"]
-    end
-
-    S -- obstacles --> PY
-    S -- obstacles --> UN
-    S -- "static obstacles" --> MAP["Map server<br>(map of the walls)"]
-
-    PY & UN -- "/scan (lidar)" --> COST
-    PY & UN -- "/odom, /tf (where am I)" --> COST
-    MAP -- /map --> COST
-
-    subgraph NAV["Nav2"]
-        GOAL["BT navigator<br>takes the goal, replans, recovers"]
-        COST["Costmaps<br>which places are safe"]
-        PLAN["PLANNER<br>route to the goal<br>NavFn / Smac2D / SmacHybrid / ThetaStar"]
-        CTRL["CONTROLLER<br>speed and turn right now<br>DWB / RPP / MPPI / Graceful"]
-        SMOOTH["Velocity smoother<br>limits acceleration"]
-        SAFE["Collision monitor<br>slows down before a hit"]
-    end
-
-    USER(["Goal: RViz click or benchmark.py"]) --> GOAL
-    GOAL --> PLAN
-    COST --> PLAN
-    PLAN -- "path (/plan)" --> CTRL
-    COST --> CTRL
-    CTRL -- /cmd_vel_nav --> SMOOTH
-    SMOOTH -- /cmd_vel_smoothed --> SAFE
-    SAFE -- /cmd_vel --> SIM
-```
+![How the system works: map file, simulator, costmap, planner, controller, safety check, and back to the simulator](system_flow.png)
 
 In words:
 
@@ -55,16 +21,7 @@ still fail if the controller cuts a corner, which is what this project studies.
 
 ## The benchmark
 
-```mermaid
-flowchart LR
-    A["benchmark.py<br>next planner + controller<br>+ scenario"] --> B["Start simulator<br>and Nav2"]
-    B --> C["Ask for a path<br>(times the planner)"]
-    C --> D["Send the goal"]
-    D --> E["Watch the true position:<br>time, distance, closest gap,<br>collisions, recoveries"]
-    E --> F[("results/runs.csv<br>one row per run")]
-    F --> A
-    F --> G["report.py<br>tables"]
-```
+![The benchmark: pick, start, drive, measure, save, repeat](benchmark_flow.png)
 
 Every run starts fresh, so one run cannot affect the next. A run that could not start (for example Unity did not open)
 writes no row, so setup problems are never counted against an algorithm.
