@@ -8,23 +8,17 @@ speed:
   linear_accel: 1.5       # m/s^2
   angular_accel: 3.2      # rad/s^2
   collision_lookahead: 0.31  # m the collision monitor looks ahead
-  rotation_zone: 0        # m, >0 = rotation-only collision zone so turning in place is never blocked
-  reverse_zone: true      # used with rotation_zone
 
-costmap:                  # zeros / empty = the values in nav2_params.yaml (radius 0.22, inflation 0.55, scale 3.0)
-  footprint: []
-  robot_radius: 0
-  drive_zone: 0.15
-  planning_radius: 0
-  inflation_radius: 0
-  cost_scaling_factor: 0
-
-# Extra parameters for one algorithm, written as given, e.g. set:=rpp.lookahead_dist=0.4
-rpp: {}
-planner: {}
+costmap:                  # 0 = the value in nav2_params.yaml
+  robot_radius: 0         # (0.22 m)
+  inflation_radius: 0     # (0.55 m) how far from obstacles the cost reaches
+  cost_scaling_factor: 0  # (3.0) how fast that cost falls off
 
 tolerance:
   xy: 0.25                # m: this close to the goal counts as arrived
   yaw: 6.3                # rad (>= pi: final heading does not matter)
   progress_radius: 0.15   # m of movement within progress_time that counts as progress
-  progress_time: 10.0     # s without it before Nav2 starts its recoveries (Nav2's default)
+  progress_time: 10.0     # s without it before Nav2 starts its recoveries
+
+# Any parameter of one algorithm, e.g. set:=algorithm.RPP.lookahead_dist=0.4
+algorithm: {}

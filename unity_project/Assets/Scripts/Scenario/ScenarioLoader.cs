@@ -15,11 +15,13 @@ namespace TerrainNavigation.Scenarios
         [Serializable] public class Circle { public float x, y, r; }
         [Serializable] public class Mover { public float r, x0, y0, x1, y1, speed; }
         [Serializable] public class Point { public float x, y; }
+        [Serializable] public class Bounds2D { public float x_min, x_max, y_min, y_max; }
         [Serializable]
         public class Data
         {
             public string about;
             public Point goal;
+            public Bounds2D bounds;
             public Box[] boxes = new Box[0];
             public Circle[] circles = new Circle[0];
             public Mover[] movers = new Mover[0];
@@ -86,6 +88,17 @@ namespace TerrainNavigation.Scenarios
             var green = goal.GetComponent<Renderer>().material;
             green.color = new Color(0.1f, 0.8f, 0.2f);
             if (robot != null) m_Start = robot.transform.position;
+            FrameCamera(m_Data.bounds);
+        }
+
+        // Fits the top-down camera to the map, which differs in size between scenarios.
+        static void FrameCamera(Bounds2D b)
+        {
+            var camera = Camera.main;
+            if (camera == null || !camera.orthographic) return;
+            var centre = ToUnity((b.x_min + b.x_max) / 2f, (b.y_min + b.y_max) / 2f, camera.transform.position.y);
+            camera.transform.position = centre;
+            camera.orthographicSize = Mathf.Max((b.x_max - b.x_min) / 2f, (b.y_max - b.y_min) / 2f / camera.aspect) + 0.5f;
         }
 
         GameObject Make(PrimitiveType type, string name, Vector3 position, Material material)

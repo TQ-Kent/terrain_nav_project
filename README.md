@@ -1,7 +1,8 @@
 # Pathfinding and obstacle avoidance comparison
 
 One robot (TurtleBot3), simple maps, ROS 2 Jazzy / Nav2. We compare 4 global planners and 4 local controllers, in a
-Python simulator and in Unity. The goals and team plan are in [idea.md](idea.md).
+Python simulator and in Unity. The goals and team plan are in [idea.md](idea.md) and [docs/TEAM_TASKS.md](docs/TEAM_TASKS.md).
+**How the code works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).**
 
 | | Algorithms |
 |---|---|
@@ -25,7 +26,7 @@ Run every command below from the repository root, after `source /opt/ros/jazzy/s
 ```bash
 ros2 launch terrain_nav_bringup bringup.launch.py scenario:=gap planner:=Smac2D controller:=RPP
 ```
-RViz opens. Click **2D Goal Pose** and click on the map; the scenario's own goal is at x = 7, y = 0.
+RViz opens. Click **2D Goal Pose** and click on the map; the scenario's own goal is the green disc in Unity (x = 7, y = 0; x = 12 on `course`).
 
 For Unity, add `sim:=unity`, open `unity_project/Assets/Scenes/Scenario.unity` and press Play. To choose the scenario
 Unity shows, write its full path into `unity_project/Logs/scenario.txt` (it shows `normal` without that file).
@@ -40,7 +41,7 @@ python3 tools/benchmark.py --planner Smac2D NavFn --controller RPP DWB --scenari
 python3 tools/report.py
 ```
 Add `--sim unity` to run in Unity (editor closed, or add `--editor`). Rows are added to `results/runs.csv`, so an
-interrupted run keeps what it finished. Without any filters it runs 16 pairs x 8 scenarios x 10 trials, about 20 hours:
+interrupted run keeps what it finished. Without any filters it runs 16 pairs x 9 scenarios x 10 trials, about a day:
 split it between computers and give `report.py` all the CSV files.
 
 | Column | Meaning |
@@ -57,8 +58,8 @@ All pairs share the settings in `ros2_ws/src/terrain_nav_bringup/config/nav.yaml
 
 ## Scenarios
 
-`thin`, `normal`, `dense` (obstacle density) and `wall`, `pole`, `gap`, `cluster`, `moving` (obstacle types), in
-`ros2_ws/src/terrain_nav_bringup/scenarios/`. One file drives both simulators:
+`thin`, `normal`, `dense` (obstacle density), `wall`, `pole`, `gap`, `cluster`, `moving` (obstacle types) and `course`
+(all of them on one longer map), in `ros2_ws/src/terrain_nav_bringup/scenarios/`. One file drives both simulators:
 
 ```json
 {"bounds": {"x_min": -1.5, "x_max": 8.5, "y_min": -3.5, "y_max": 3.5},
@@ -69,6 +70,8 @@ All pairs share the settings in `ros2_ws/src/terrain_nav_bringup/config/nav.yaml
 ```
 Metres; the robot starts at (0, 0) facing +x, and +y is to its left. Outer walls are ordinary boxes. To add a
 scenario, copy a file, edit it and rebuild (`colcon build`).
+
+![The course map](docs/course_map.png)
 
 ## How alike are the two simulators?
 

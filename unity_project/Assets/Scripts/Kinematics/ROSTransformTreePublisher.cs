@@ -21,6 +21,7 @@ namespace TerrainNavigation.Kinematics
     public class ROSTransformTreePublisher : MonoBehaviour
     {
         const string k_TfTopic = "/tf";
+        const string k_OdomTopic = "/odom";
 
         [SerializeField]
         double m_PublishRateHz = 20f;
@@ -34,7 +35,6 @@ namespace TerrainNavigation.Kinematics
         double m_LastPublishTimeSeconds;
         TransformTreeNode m_TransformRoot;
         ROSConnection m_ROS;
-        string m_OdomTopic;
         ArticulationBody m_RootBody;
 
         double PublishPeriodSeconds => 1.0f / m_PublishRateHz;
@@ -53,8 +53,7 @@ namespace TerrainNavigation.Kinematics
             m_ROS.RegisterPublisher<TFMessageMsg>(k_TfTopic);
             m_LastPublishTimeSeconds = Clock.time + PublishPeriodSeconds;
 
-            m_OdomTopic = RobotNamespace.Topic(this, "/odom");
-            m_ROS.RegisterPublisher<OdometryMsg>(m_OdomTopic);
+            m_ROS.RegisterPublisher<OdometryMsg>(k_OdomTopic);
             foreach (var body in m_RootGameObject.GetComponentsInChildren<ArticulationBody>())
                 if (body.isRoot) { m_RootBody = body; break; }
         }
@@ -69,13 +68,13 @@ namespace TerrainNavigation.Kinematics
             var w = root.InverseTransformDirection(m_RootBody.angularVelocity);
             var odom = new OdometryMsg();
             odom.header = new HeaderMsg(new TimeStamp(Clock.time), "odom");
-            odom.child_frame_id = RobotNamespace.Frame(this, m_TransformRoot.name);
+            odom.child_frame_id = m_TransformRoot.name;
             odom.pose.pose.position = new PointMsg(pose.translation.x, pose.translation.y, pose.translation.z);
             odom.pose.pose.orientation = pose.rotation;
             // Unity (x right, y up, z forward, left-handed) -> ROS body frame
             odom.twist.twist.linear = new Vector3Msg(v.z, -v.x, v.y);
             odom.twist.twist.angular = new Vector3Msg(-w.z, w.x, -w.y);
-            m_ROS.Publish(m_OdomTopic, odom);
+            m_ROS.Publish(k_OdomTopic, odom);
         }
 
         static void PopulateTFList(List<TransformStampedMsg> tfList, TransformTreeNode tfNode)
@@ -99,7 +98,7 @@ namespace TerrainNavigation.Kinematics
             {
                 var tfRootToGlobal = new TransformStampedMsg(
                     new HeaderMsg(new TimeStamp(Clock.time), m_GlobalFrameIds.Last()),
-                    RobotNamespace.Frame(this, m_TransformRoot.name),
+                    m_TransformRoot.name,
                     m_TransformRoot.Transform.To<FLU>());
                 tfMessageList.Add(tfRootToGlobal);
             }
@@ -118,17 +117,7 @@ namespace TerrainNavigation.Kinematics
                 tfMessageList.Add(tfGlobalToGlobal);
             }
 
-            var firstRobotLink = tfMessageList.Count;
             PopulateTFList(tfMessageList, m_TransformRoot);
-            // Link frames are named after the GameObjects; with a namespace each robot gets its own copy.
-            if (RobotNamespace.Of(this).Length > 0)
-            {
-                for (var i = firstRobotLink; i < tfMessageList.Count; ++i)
-                {
-                    tfMessageList[i].header.frame_id = RobotNamespace.Frame(this, tfMessageList[i].header.frame_id);
-                    tfMessageList[i].child_frame_id = RobotNamespace.Frame(this, tfMessageList[i].child_frame_id);
-                }
-            }
 
             var tfMessage = new TFMessageMsg(tfMessageList.ToArray());
             m_ROS.Publish(k_TfTopic, tfMessage);

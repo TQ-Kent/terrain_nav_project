@@ -39,8 +39,7 @@ def _setup(context):
     scenario_file = scenario.path_of(arg('scenario'))
     map_yaml = scenario.write_map(scenario.load(scenario_file), tempfile.mkdtemp(prefix='scenario_map_'))
     base = os.path.join(get_package_share_directory('terrain_navigation'), 'config', 'nav2_params.yaml')
-    params = nav_config.nav2_params(base, cfg['speed'], cfg.get('tolerance'), costmap=cfg.get('costmap'),
-                                    rpp=cfg.get('rpp'), planner=cfg.get('planner'))
+    params = nav_config.nav2_params(base, cfg)
     nav_config.default_algorithms(params, planner, controller)
     print(f'[bringup] scenario {scenario_file}, planner {planner}, controller {controller}, sim {arg("sim")}')
 

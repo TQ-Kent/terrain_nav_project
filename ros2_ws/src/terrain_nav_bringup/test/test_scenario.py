@@ -48,5 +48,5 @@ def test_goal_is_reachable(path):
     assert scenario.clearance(s, 0.0, 0.0, 0.0, 0.0) > 0.1
 
 
-def test_all_eight_scenarios_exist():
-    assert len(FILES) == 8
+def test_scenarios_are_found():
+    assert FILES

@@ -1,29 +1,17 @@
 using UnityEngine;
 using Unity.Robotics.ROSTCPConnector;
 using RosMessageTypes.Geometry;
-using TerrainNavigation.Core;
 
 namespace TerrainNavigation.Kinematics
 {
     /// <summary>
-    /// Differential drive robot controller subscribing to /cmd_vel (geometry_msgs/Twist).
-    /// Adapted from original AGVController for Unity 6 with ArticulationBody physics.
-    /// Supports both keyboard input and ROS control modes.
-    /// 
-    /// Robot parameters default to TurtleBot3 Waffle specifications.
-    /// For terrain navigation, consider switching to WheelCollider physics
-    /// when uneven terrain is introduced.
+    /// Drives the TurtleBot3's two wheels from /cmd_vel (geometry_msgs/Twist).
     /// </summary>
-    public enum ControlMode { Keyboard, ROS }
-
     public class AGVController : MonoBehaviour
     {
         [Header("Wheel References")]
         public GameObject wheel1;  // Left wheel
         public GameObject wheel2;  // Right wheel
-
-        [Header("Control Mode")]
-        public ControlMode mode = ControlMode.ROS;
 
         [Header("Robot Parameters")]
         public float maxLinearSpeed = 2f;       // m/s
@@ -57,9 +45,7 @@ namespace TerrainNavigation.Kinematics
             SetParameters(wA1);
             SetParameters(wA2);
             m_ROS = ROSConnection.GetOrCreateInstance();
-            var topic = RobotNamespace.Topic(this, m_TopicName);
-            m_ROS.Subscribe<TwistMsg>(topic, ReceiveROSCmd);
-            Debug.Log($"AGVController: Subscribed to /{topic.TrimStart('/')}");
+            m_ROS.Subscribe<TwistMsg>(m_TopicName, ReceiveROSCmd);
         }
 
         void ReceiveROSCmd(TwistMsg cmdVel)
@@ -67,14 +53,7 @@ namespace TerrainNavigation.Kinematics
             rosLinear = (float)cmdVel.linear.x;
             rosAngular = (float)cmdVel.angular.z;
             lastCmdReceived = Time.time;
-            if (!m_LoggedFirstCmd)
-            {
-                m_LoggedFirstCmd = true;
-                Debug.Log($"AGVController: first cmd_vel received lin={rosLinear} ang={rosAngular}");
-            }
         }
-
-        bool m_LoggedFirstCmd;
 
         [Tooltip("The TB3 URDF wheel inertia (~1e-5) is too small for Unity 6's solver to track a velocity drive; the wheels never spin. This overrides it.")]
         public float wheelInertia = 1e-3f;
@@ -93,14 +72,12 @@ namespace TerrainNavigation.Kinematics
         void FixedUpdate()
         {
             ApplyWheelInertia();
-            if (mode == ControlMode.Keyboard)
+            if (Time.time - lastCmdReceived > ROSTimeout)
             {
-                KeyBoardUpdate();
+                rosLinear = 0f;
+                rosAngular = 0f;
             }
-            else if (mode == ControlMode.ROS)
-            {
-                ROSUpdate();
-            }
+            RobotInput(rosLinear, -rosAngular);
         }
 
         private void SetParameters(ArticulationBody joint)
@@ -115,47 +92,11 @@ namespace TerrainNavigation.Kinematics
             joint.xDrive = drive;
         }
 
-        private void SetSpeed(ArticulationBody joint, float wheelSpeed = float.NaN)
+        private void SetSpeed(ArticulationBody joint, float radiansPerSecond)
         {
             ArticulationDrive drive = joint.xDrive;
-            if (float.IsNaN(wheelSpeed))
-            {
-                drive.targetVelocity = ((2 * maxLinearSpeed) / wheelRadius) * Mathf.Rad2Deg;
-            }
-            else
-            {
-                drive.targetVelocity = wheelSpeed;
-            }
+            drive.targetVelocity = radiansPerSecond * Mathf.Rad2Deg;
             joint.xDrive = drive;
-        }
-
-        private void KeyBoardUpdate()
-        {
-            float moveDirection = Input.GetAxis("Vertical");
-            float inputSpeed = 0f;
-            if (moveDirection > 0)
-                inputSpeed = maxLinearSpeed;
-            else if (moveDirection < 0)
-                inputSpeed = -maxLinearSpeed;
-
-            float turnDirection = Input.GetAxis("Horizontal");
-            float inputRotationSpeed = 0f;
-            if (turnDirection > 0)
-                inputRotationSpeed = maxRotationalSpeed;
-            else if (turnDirection < 0)
-                inputRotationSpeed = -maxRotationalSpeed;
-
-            RobotInput(inputSpeed, inputRotationSpeed);
-        }
-
-        private void ROSUpdate()
-        {
-            if (Time.time - lastCmdReceived > ROSTimeout)
-            {
-                rosLinear = 0f;
-                rosAngular = 0f;
-            }
-            RobotInput(rosLinear, -rosAngular);
         }
 
         /// <summary>
@@ -166,23 +107,10 @@ namespace TerrainNavigation.Kinematics
             speed = Mathf.Clamp(speed, -maxLinearSpeed, maxLinearSpeed);
             rotSpeed = Mathf.Clamp(rotSpeed, -maxRotationalSpeed, maxRotationalSpeed);
 
-            float wheel1Rotation = speed / wheelRadius;
-            float wheel2Rotation = wheel1Rotation;
             // Differential drive: each wheel is offset by omega * (track / 2).
-            float wheelSpeedDiff = (rotSpeed * trackWidth * 0.5f) / wheelRadius;
-
-            if (rotSpeed != 0)
-            {
-                wheel1Rotation = (wheel1Rotation + wheelSpeedDiff) * Mathf.Rad2Deg;
-                wheel2Rotation = (wheel2Rotation - wheelSpeedDiff) * Mathf.Rad2Deg;
-            }
-            else
-            {
-                wheel1Rotation *= Mathf.Rad2Deg;
-                wheel2Rotation *= Mathf.Rad2Deg;
-            }
-            SetSpeed(wA1, wheel1Rotation);
-            SetSpeed(wA2, wheel2Rotation);
+            float difference = rotSpeed * trackWidth * 0.5f / wheelRadius;
+            SetSpeed(wA1, speed / wheelRadius + difference);
+            SetSpeed(wA2, speed / wheelRadius - difference);
             if (speed != 0f || rotSpeed != 0f)
             {
                 // Articulations can fall asleep; a velocity drive target alone may not wake them.
