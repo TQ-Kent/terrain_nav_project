@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using RosMessageTypes.BuiltinInterfaces;
 using TerrainNavigation.Core;
+using TerrainNavigation.Scenarios;
 using Unity.Robotics.Core;
 using UnityEngine;
 
@@ -37,5 +38,20 @@ public class CoreTests
         Assert.AreEqual("robot1/cmd_vel", RobotNamespace.Topic(ns, "cmd_vel"));
         Assert.AreEqual("robot1/base_link", RobotNamespace.Frame(ns, "base_link"));
         Object.DestroyImmediate(go);
+    }
+
+    [Test]
+    public void ScenarioFilesParseAndMoversGoThereAndBack()
+    {
+        var files = System.IO.Directory.GetFiles("../ros2_ws/src/terrain_nav_bringup/scenarios", "*.json");
+        Assert.AreEqual(8, files.Length);
+        foreach (var f in files)
+        {
+            var d = JsonUtility.FromJson<ScenarioLoader.Data>(System.IO.File.ReadAllText(f));
+            Assert.AreEqual(7f, d.goal.x, f);
+            Assert.GreaterOrEqual(d.boxes.Length, 4, f);
+        }
+        var m = new ScenarioLoader.Mover { x1 = 2f, speed = 1f };
+        Assert.AreEqual(1f, ScenarioLoader.MoverPosition(m, 3f).x, 1e-5);
     }
 }

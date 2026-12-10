@@ -1,0 +1,125 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace TerrainNavigation.Scenarios
+{
+    /// <summary>
+    /// Builds the obstacles of a scenario file when Play starts. The Python simulator reads the same file
+    /// (terrain_nav_bringup/scenario.py), in ROS map coordinates: Unity x = -ros_y, Unity z = ros_x.
+    /// File: -scenario &lt;path&gt; on the command line, else the path in Logs/scenario.txt, else `defaultScenario`.
+    /// </summary>
+    public class ScenarioLoader : MonoBehaviour
+    {
+        [Serializable] public class Box { public float x, y, w, h; }
+        [Serializable] public class Circle { public float x, y, r; }
+        [Serializable] public class Mover { public float r, x0, y0, x1, y1, speed; }
+        [Serializable] public class Point { public float x, y; }
+        [Serializable]
+        public class Data
+        {
+            public string about;
+            public Point goal;
+            public Box[] boxes = new Box[0];
+            public Circle[] circles = new Circle[0];
+            public Mover[] movers = new Mover[0];
+        }
+
+        const float Height = 1f;
+        const float MoveThreshold = 0.05f;   // movers start once the robot has travelled this far
+
+        public string defaultScenario = "../ros2_ws/src/terrain_nav_bringup/scenarios/normal.json";
+        public ArticulationBody robot;
+        public Material obstacleMaterial;
+        public Material moverMaterial;
+
+        Data m_Data;
+        Rigidbody[] m_Movers;
+        Vector3 m_Start;
+        float m_MovingSince = -1f;
+
+        public static Vector3 ToUnity(float rosX, float rosY, float height) => new Vector3(-rosY, height, rosX);
+
+        /// <summary>Same back-and-forth motion as mover_position() in scenario.py.</summary>
+        public static Vector2 MoverPosition(Mover m, float t)
+        {
+            var a = new Vector2(m.x0, m.y0);
+            var b = new Vector2(m.x1, m.y1);
+            var length = Vector2.Distance(a, b);
+            if (length == 0f) return a;
+            var d = Mathf.Repeat(Mathf.Max(t, 0f) * m.speed, 2f * length);
+            return Vector2.Lerp(a, b, (d <= length ? d : 2f * length - d) / length);
+        }
+
+        static string ScenarioPath(string fallback)
+        {
+            var args = Environment.GetCommandLineArgs();
+            var i = Array.IndexOf(args, "-scenario");
+            if (i >= 0 && i + 1 < args.Length) return args[i + 1];
+            if (File.Exists("Logs/scenario.txt")) return File.ReadAllText("Logs/scenario.txt").Trim();
+            return fallback;
+        }
+
+        void Start()
+        {
+            var path = ScenarioPath(defaultScenario);
+            m_Data = JsonUtility.FromJson<Data>(File.ReadAllText(path));
+            Debug.Log($"ScenarioLoader: {Path.GetFullPath(path)}");
+
+            foreach (var b in m_Data.boxes)
+            {
+                var go = Make(PrimitiveType.Cube, "Box", ToUnity(b.x, b.y, Height / 2f), obstacleMaterial);
+                go.transform.localScale = new Vector3(b.h, Height, b.w);
+            }
+            foreach (var c in m_Data.circles) Cylinder("Pole", c.x, c.y, c.r, obstacleMaterial);
+            m_Movers = new Rigidbody[m_Data.movers.Length];
+            for (var i = 0; i < m_Movers.Length; i++)
+            {
+                var m = m_Data.movers[i];
+                m_Movers[i] = Cylinder("Mover", m.x0, m.y0, m.r, moverMaterial).AddComponent<Rigidbody>();
+                m_Movers[i].isKinematic = true;
+            }
+
+            var goal = Make(PrimitiveType.Cylinder, "Goal", ToUnity(m_Data.goal.x, m_Data.goal.y, 0.005f), moverMaterial);
+            DestroyImmediate(goal.GetComponent<Collider>());   // the lidar must not see it
+            goal.transform.localScale = new Vector3(0.5f, 0.005f, 0.5f);
+            var green = goal.GetComponent<Renderer>().material;
+            green.color = new Color(0.1f, 0.8f, 0.2f);
+            if (robot != null) m_Start = robot.transform.position;
+        }
+
+        GameObject Make(PrimitiveType type, string name, Vector3 position, Material material)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(transform);
+            go.transform.position = position;
+            if (material != null) go.GetComponent<Renderer>().sharedMaterial = material;
+            return go;
+        }
+
+        // Centred on the floor and 2 m tall, so the lidar meets the straight side of the capsule collider.
+        GameObject Cylinder(string name, float x, float y, float r, Material material)
+        {
+            var go = Make(PrimitiveType.Cylinder, name, ToUnity(x, y, 0f), material);
+            go.transform.localScale = new Vector3(2f * r, Height, 2f * r);
+            return go;
+        }
+
+        void FixedUpdate()
+        {
+            if (m_Movers == null || robot == null) return;
+            if (m_MovingSince < 0f)
+            {
+                var d = robot.transform.position - m_Start;
+                if (new Vector2(d.x, d.z).magnitude <= MoveThreshold) return;
+                m_MovingSince = Time.fixedTime;
+            }
+            for (var i = 0; i < m_Movers.Length; i++)
+            {
+                var p = MoverPosition(m_Data.movers[i], Time.fixedTime - m_MovingSince);
+                m_Movers[i].MovePosition(ToUnity(p.x, p.y, 0f));
+            }
+        }
+    }
+}

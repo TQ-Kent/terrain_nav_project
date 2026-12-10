@@ -1,71 +1,30 @@
-# Navigation settings read by bringup_multirobot.launch.py.
-# Override any value at launch without editing:  set:=speed.max_linear=0.8,costmap.inflation_radius=0.6
+# Settings shared by every planner and controller, so comparisons are fair.
+# Override at launch without editing:  set:=speed.max_linear=0.8,costmap.inflation_radius=0.6
 
-algorithms:               # set by the launch's planner:= / controller:= arguments
-  planner: Smac2D
-  controller: RPP
-
-# Speeds are written into DWB, MPPI, RPP, Graceful and velocity_smoother at launch.
-# Unity caps the real robot at AGVController maxLinearSpeed / maxRotationalSpeed on the robot
-# prefab (now 1.0 m/s and 2.0 rad/s); asking Nav2 for more than that has no effect in Unity.
 speed:
-  max_linear: 0.5         # m/s   (TurtleBot3 stock value is 0.26)
-  max_reverse: 0.1        # m/s   backward speed allowed
+  max_linear: 0.5         # m/s   (the robot itself caps at 1.0 m/s and 2.0 rad/s)
+  max_reverse: 0.1        # m/s
   max_angular: 1.5        # rad/s
-  linear_accel: 1.5       # m/s^2   (also used as deceleration)
+  linear_accel: 1.5       # m/s^2
   angular_accel: 3.2      # rad/s^2
-  collision_lookahead: 0.31  # m the collision monitor looks ahead (1.2 s x 0.26 m/s, the stock value);
-                          # converted to time_before_collision = max(0.4 s, lookahead / max_linear)
-  reverse_zone: true      # with rotation_zone: a rear-only collision zone while backing up, so a wall touching the front or side
-                          # does not block the backup recovery (set false to compare)
-  rotation_zone: 0        # m radius of a rotation-only collision zone (0 = stock FootprintApproach). >0 swaps in Nav2
-                          # velocity_polygon so turning in place is never blocked by a wall (try 0.2)
+  collision_lookahead: 0.31  # m the collision monitor looks ahead
+  rotation_zone: 0        # m, >0 = rotation-only collision zone so turning in place is never blocked
+  reverse_zone: true      # used with rotation_zone
 
-# Costmap shape (opt-in; empty = nav2_params_maze.yaml: circle robot_radius 0.22, inflation 0.55 / scale 3.0).
-# Built from the Unity TurtleBot3 waffle_pi URDF: wheels at y = +-0.144 m (0.018 m thick, outer face +-0.153 m) set the
-# width, base box x -0.197 .. +0.069 m, plus 0.02 m padding. Turning in place sweeps a ~0.28 m circle (rear corners),
-# so the rectangle leaves less margin than the circle: pair it with speed.rotation_zone.
-costmap:
-  footprint: []           # [] = circle; 'waffle' = rectangle below; or a list of [x, y] points (needs a config file,
-                          # a list cannot go through set:=). waffle = [[0.089, 0.173], [0.089, -0.173], [-0.217, -0.173], [-0.217, 0.173]]
-  robot_radius: 0         # m: plain circle for both costmaps and the monitor, overrides footprint. 0.17 = wheel outer face 0.153 m + 0.017
-  drive_zone: 0.15        # m: collision monitor approach disc used with robot_radius (0 = same as robot_radius)
-  planning_radius: 0      # m, global costmap circle used while a footprint is set (0 = preset default, waffle 0.17)
-  inflation_radius: 0     # m (0 = keep 0.55)
-  cost_scaling_factor: 0  # (0 = keep 3.0)
+costmap:                  # zeros / empty = the values in nav2_params.yaml (radius 0.22, inflation 0.55, scale 3.0)
+  footprint: []
+  robot_radius: 0
+  drive_zone: 0.15
+  planning_radius: 0
+  inflation_radius: 0
+  cost_scaling_factor: 0
 
-# Extra Regulated Pure Pursuit parameters, written to the RPP controller as given (empty = nav2_params_maze.yaml).
-# e.g. rpp.use_rotate_to_heading=false (drive arcs instead of spinning in place, which jams the rear corners in a 0.5 m gap)
-# or rpp.rotate_to_heading_angular_vel=0.5. Only used when algorithms.controller is RPP.
-rpp:
-  use_rotate_to_heading: true
+# Extra parameters for one algorithm, written as given, e.g. set:=rpp.lookahead_dist=0.4
+rpp: {}
+planner: {}
 
-# Per-planner parameters, written to planner_server as given (empty = nav2_params_maze.yaml). Smac2D cost_travel_multiplier
-# (default 2.0) raises the price of travelling through costly cells, so paths keep further from walls:
-#   planner.Smac2D.cost_travel_multiplier=4   (needs a larger costmap.inflation_radius to have a gradient to follow)
-planner:
-  Smac2D: {}
-
-# Goal tolerances written into the Nav2 goal checker. The final heading is irrelevant for this
-# test, so yaw is wide open: otherwise a goal a few cm away makes the robot rotate in place,
-# the progress checker (needs progress_radius of movement in 10 s) aborts it, and the test stalls.
 tolerance:
-  xy: 0.25                # m
-  yaw: 6.3                # rad (>= pi disables the heading requirement)
+  xy: 0.25                # m: this close to the goal counts as arrived
+  yaw: 6.3                # rad (>= pi: final heading does not matter)
   progress_radius: 0.15   # m of movement within progress_time that counts as progress
-  progress_time: 2.0      # s without that movement before Nav2 reports failure and starts its recoveries (backup, spin). Nav2 default is 10;
-                          # a shorter time frees a robot stuck at a wall sooner (4 s tried 2026-10-19, 2 s kept)
-
-# Named override sets, used with  profile:=NAME  (set:= still wins over a profile).
-profiles:
-  # tuned in Unity for Smac2D + RPP at 0.8 m/s
-  reliable:
-    speed.max_linear: 0.8
-    speed.rotation_zone: 0.14
-    costmap.robot_radius: 0.17
-    costmap.inflation_radius: 0.5
-    rpp.use_rotate_to_heading: false
-    rpp.use_cost_regulated_linear_velocity_scaling: true
-    rpp.inflation_cost_scaling_factor: 3.0
-    rpp.lookahead_dist: 0.35
-    rpp.min_lookahead_dist: 0.25
+  progress_time: 10.0     # s without it before Nav2 starts its recoveries (Nav2's default)

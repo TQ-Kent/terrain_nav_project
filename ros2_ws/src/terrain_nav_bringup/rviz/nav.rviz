@@ -1,0 +1,107 @@
+Panels:
+- Class: rviz_common/Displays
+  Name: Displays
+Visualization Manager:
+  Class: ''
+  Global Options:
+    Fixed Frame: map
+    Background Color: 48; 48; 48
+  Displays:
+  - Class: rviz_default_plugins/Map
+    Name: Map
+    Enabled: true
+    Topic:
+      Value: /map
+      Depth: 5
+      History Policy: Keep Last
+      Durability Policy: Transient Local
+      Reliability Policy: Reliable
+    Alpha: 0.7
+  - Class: rviz_default_plugins/Map
+    Name: Global costmap
+    Enabled: false
+    Topic:
+      Value: /global_costmap/costmap
+      Depth: 5
+      History Policy: Keep Last
+      Durability Policy: Transient Local
+      Reliability Policy: Reliable
+    Alpha: 0.4
+    Color Scheme: costmap
+  - Class: rviz_default_plugins/Map
+    Name: Local costmap
+    Enabled: true
+    Topic:
+      Value: /local_costmap/costmap
+      Depth: 5
+      History Policy: Keep Last
+      Durability Policy: Transient Local
+      Reliability Policy: Reliable
+    Alpha: 0.5
+    Color Scheme: costmap
+  - Class: rviz_default_plugins/LaserScan
+    Name: Scan
+    Enabled: true
+    Topic:
+      Value: /scan
+      Depth: 5
+      History Policy: Keep Last
+      Durability Policy: Volatile
+      Reliability Policy: Best Effort
+    Color: 255; 60; 60
+    Color Transformer: FlatColor
+    Style: Points
+    Size (Pixels): 3
+  - Class: rviz_default_plugins/Path
+    Name: Plan
+    Enabled: true
+    Topic:
+      Value: /plan
+      Depth: 5
+      History Policy: Keep Last
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+    Color: 30; 220; 90
+    Line Style: Billboards
+    Line Width: 0.06
+  - Class: rviz_default_plugins/Polygon
+    Name: Footprint
+    Enabled: true
+    Topic:
+      Value: /local_costmap/published_footprint
+      Depth: 5
+      History Policy: Keep Last
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+    Color: 255; 170; 0
+  - Class: rviz_default_plugins/TF
+    Name: TF
+    Enabled: true
+    Frames:
+      All Enabled: false
+      base_link:
+        Value: true
+    Show Names: false
+    Show Arrows: false
+  Tools:
+  - Class: rviz_default_plugins/MoveCamera
+  - Class: rviz_default_plugins/SetGoal
+    Topic:
+      Value: /goal_pose
+      Depth: 5
+      History Policy: Keep Last
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+  - Class: rviz_default_plugins/Measure
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Current View
+      Scale: 100
+      X: 3.5
+      Y: 0
+      Angle: 0
+      Target Frame: <Fixed Frame>
+Window Geometry:
+  Width: 1400
+  Height: 900

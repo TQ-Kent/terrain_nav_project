@@ -26,3 +26,7 @@ Final_map.zip
 unity_project/Assets/PlantSite/
 unity_project/Assets/PlantSite.meta
 unity_project/Assets/Scenes/PlantYard.unity*
+
+# benchmark output
+results/
+unity_project/mono_crash*

@@ -17,6 +17,6 @@ setup(
     zip_safe=True,
     maintainer='ken',
     maintainer_email='thanhquan.kent@gmail.com',
-    description='Nav2 parameters for the plant-yard robots',
+    description='Nav2 parameters',
     license='Apache-2.0',
 )

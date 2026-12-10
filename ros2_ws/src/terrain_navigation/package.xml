@@ -3,7 +3,7 @@
 <package format="3">
   <name>terrain_navigation</name>
   <version>0.0.0</version>
-  <description>Nav2 parameters for the plant-yard robots</description>
+  <description>Nav2 parameters</description>
   <maintainer email="thanhquan.kent@gmail.com">ken</maintainer>
   <license>Apache-2.0</license>
 
