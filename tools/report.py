@@ -21,7 +21,8 @@ def tables(rows):
         mine = [r for r in rows if r['sim'] == sim]
         pairs = defaultdict(list)
         for r in mine:
-            pairs[(r['planner'], r['controller'])].append(r)
+            label = f' [{r["variant"]}]' if r.get('variant') else ''
+            pairs[(r['planner'], r['controller'] + label)].append(r)
         out += [f'## {sim} simulator', '',
                 '| Planner | Controller | Runs | Reached | Time (s) | Path (m) | Closest (m) | Collisions per run |'
                 ' Planning (ms) |', '|---|---|---|---|---|---|---|---|---|']

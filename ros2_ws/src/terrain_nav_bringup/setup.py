@@ -31,6 +31,7 @@ setup(
     entry_points={
         'console_scripts': [
             'sim = terrain_nav_bringup.sim:main',
+            'adaptive = terrain_nav_bringup.adaptive:main',
         ],
     },
 )

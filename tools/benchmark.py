@@ -4,6 +4,7 @@
     source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash
     python3 tools/benchmark.py                                     # everything: 16 pairs x 8 scenarios x 10 (~20 h)
     python3 tools/benchmark.py --planner Smac2D --controller RPP DWB --scenario gap wall --trials 3
+    python3 tools/benchmark.py --adaptive --out results/adaptive.csv ...
     python3 tools/benchmark.py --sim unity ...                     # Unity editor closed (or add --editor)
 
 Scores come from the true robot pose (/odom) and the scenario file, so both simulators are judged by the same code.
@@ -25,14 +26,14 @@ from nav2_msgs.action import ComputePathToPose, NavigateToPose
 from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 
-from terrain_nav_bringup import scenario
+from terrain_nav_bringup import nav_config, scenario
 
 PLANNERS = ['NavFn', 'Smac2D', 'SmacHybrid', 'ThetaStar']
 CONTROLLERS = ['DWB', 'RPP', 'MPPI', 'Graceful']
 SCENARIO_DIR = os.path.join(sims.ROOT, 'ros2_ws/src/terrain_nav_bringup/scenarios')
 SCENARIOS = sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(SCENARIO_DIR, '*.json')))
 FIELDS = ['sim', 'planner', 'controller', 'scenario', 'trial', 'reached', 'time_s', 'path_m', 'min_clearance_m',
-          'collisions', 'recoveries', 'planning_ms']
+          'collisions', 'recoveries', 'planning_ms', 'variant']
 TOUCH = 0.005    # m: closer than this is a collision
 
 
@@ -71,7 +72,7 @@ def wait(node, future, running, seconds):
     return future.result()
 
 
-def one_run(sim, planner, controller, name, timeout, editor):
+def one_run(sim, planner, controller, name, timeout, editor, extra):
     world = scenario.load(os.path.join(SCENARIO_DIR, name + '.json'))
     score = Score(world)
     node = rclpy.create_node('benchmark')
@@ -87,7 +88,7 @@ def one_run(sim, planner, controller, name, timeout, editor):
     row = {'sim': sim, 'planner': planner, 'controller': controller, 'scenario': name, 'reached': 0}
     try:
         with sims.Running(sim, os.path.join(SCENARIO_DIR, name + '.json'), editor=editor,
-                          planner=planner, controller=controller) as running:
+                          planner=planner, controller=controller, **extra) as running:
             goal = NavigateToPose.Goal()
             goal.pose.header.frame_id = 'map'
             goal.pose.pose.position.x = float(world['goal']['x'])
@@ -154,11 +155,30 @@ def main():
     ap.add_argument('--timeout', type=float, default=90.0, help='simulated seconds allowed to reach the goal')
     ap.add_argument('--editor', action='store_true', help='with --sim unity: press Play in the open editor')
     ap.add_argument('--out', default=os.path.join(sims.ROOT, 'results', 'runs.csv'))
+    ap.add_argument('--set', default='', help="config/nav.yaml overrides, e.g. 'algorithm.RPP.lookahead_dist=0.4'")
+    ap.add_argument('--adaptive', action='store_true', help='run with the adaptive safety distance node')
     a = ap.parse_args()
+
+    extra, variant = {}, []
+    if a.set:
+        # build the parameters once now, so that a typo stops here and not after a 180 s launch timeout
+        share = os.path.join(sims.ROOT, 'ros2_ws/src')
+        cfg = nav_config.merged(os.path.join(share, 'terrain_nav_bringup/config/nav.yaml'), a.set)
+        os.remove(nav_config.nav2_params(os.path.join(share, 'terrain_navigation/config/nav2_params.yaml'), cfg))
+        extra['set'] = a.set
+        variant.append(a.set)
+    if a.adaptive:
+        extra['adaptive'] = 'true'
+        variant.insert(0, 'adaptive')
+    variant = ' '.join(variant)
 
     runs = list(itertools.product(a.planner, a.controller, a.scenario, range(1, a.trials + 1)))
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     new = not os.path.exists(a.out)
+    if not new:
+        with open(a.out, newline='') as f:
+            if next(csv.reader(f), None) != FIELDS:
+                ap.error(f'{a.out} has other columns: choose another --out')
     rclpy.init()
     failures = 0
     with open(a.out, 'a', newline='') as f:   # appends: an interrupted benchmark keeps its rows
@@ -168,13 +188,13 @@ def main():
         for i, (planner, controller, name, trial) in enumerate(runs, 1):
             label = f'[{i}/{len(runs)}] {planner}+{controller} {name} #{trial}'
             try:
-                row = one_run(a.sim, planner, controller, name, a.timeout, a.editor)
+                row = one_run(a.sim, planner, controller, name, a.timeout, a.editor, extra)
             except (TimeoutError, RuntimeError) as e:
                 # a broken setup is not a result of the algorithm: report it, write no row
                 failures += 1
                 print(f'{label}: NOT RUN, {e}', flush=True)
                 continue
-            out.writerow(dict(row, trial=trial))
+            out.writerow(dict(row, trial=trial, variant=variant))
             f.flush()
             print(f'{label}: {"reached" if row["reached"] else "failed"} in {row["time_s"]} s, '
                   f'clearance {row["min_clearance_m"]} m, collisions {row["collisions"]}', flush=True)

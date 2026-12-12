@@ -28,41 +28,7 @@ writes no row, so setup problems are never counted against an algorithm.
 
 ## The files
 
-All Python paths are under `ros2_ws/src/terrain_nav_bringup/`.
-
-| File | Job |
-|---|---|
-| `scenarios/*.json` | The maps |
-| `terrain_nav_bringup/scenario.py` | Geometry on a map: what the lidar sees, how close the robot is, the map image |
-| `terrain_nav_bringup/sim.py` | The Python simulator |
-| `terrain_nav_bringup/nav_config.py` | Combines the two settings files for one run |
-| `launch/bringup.launch.py` | Starts the simulator, Nav2 and RViz |
-| `config/nav.yaml` | Settings shared by all algorithms (speed, robot size, goal tolerance) |
-| `test/` | Tests |
-
-| File | Job |
-|---|---|
-| `ros2_ws/src/terrain_navigation/config/nav2_params.yaml` | Settings of each planner and controller |
-| `tools/benchmark.py` | Runs and scores |
-| `tools/report.py` | Tables from the results |
-| `tools/sims.py` | Starts and stops a simulator for the two tools that need one |
-| `tools/check_parity.py` | Checks that Python and Unity behave alike |
-| `tools/run_tests.sh` | All tests |
-
-Unity, under `unity_project/Assets/`:
-
-| File | Job |
-|---|---|
-| `Scripts/Scenario/ScenarioLoader.cs` | Builds the obstacles of a scenario file when you press Play |
-| `Scripts/Kinematics/AGVController.cs` | Turns `/cmd_vel` into wheel speeds |
-| `Scripts/Kinematics/ROSTransformTreePublisher.cs` | Sends the robot's position (`/tf`, `/odom`) |
-| `Scripts/Sensors/LaserScanSensor.cs` | The lidar (`/scan`) |
-| `Scripts/Clock/ROSClockPublisher.cs` | Sends simulation time (`/clock`) |
-| `Scripts/Core/` | Small helpers for time and coordinates |
-| `Editor/BuildScenarioScene.cs` | Menu **TerrainNav > Build Scenario Scene** |
-| `Editor/PlayScene.cs` | Lets the benchmark start Unity without a window |
-
-`ros2_ws/src/ROS-TCP-Endpoint` is a third-party bridge between Unity and ROS. We do not edit it.
+Every file, what it does and how they connect, with diagrams: [CODE_GUIDE.md](CODE_GUIDE.md).
 
 ## What the parts say to each other
 
@@ -92,25 +58,4 @@ both and run `python3 tools/check_parity.py`.
 
 ## How to change things
 
-| I want to | Do this |
-|---|---|
-| Add a map | Copy a file in `scenarios/`, edit it, `colcon build` |
-| Change a shared setting once | `ros2 launch ... set:=speed.max_linear=0.8` |
-| Tune one algorithm once | `ros2 launch ... set:=algorithm.RPP.lookahead_dist=0.4` |
-| Change a setting for good | Edit `config/nav.yaml` (shared) or `nav2_params.yaml` (one algorithm) |
-| Add another Nav2 algorithm | Add its block to `nav2_params.yaml`, list it under `planner_plugins` or `controller_plugins`, add its name to `PLUGINS` in `nav_config.py` and to the lists at the top of `tools/benchmark.py` |
-
-### Where our own ideas would go
-
-Neither is built yet. These are starting points.
-
-- **Adaptive safety distance:** a new ROS node that reads `/scan` and the speed from `/odom`, decides how much room is
-  needed, and changes the costmaps' `inflation_radius` while driving (Nav2 lets you set it as a parameter at run time).
-- **Switching algorithms:** a new ROS node that judges how crowded `/scan` is and publishes the controller or planner
-  to use on `/controller_selector` or `/planner_selector`, which Nav2's default behavior tree listens to. RPP, MPPI,
-  Graceful, Smac2D, SmacHybrid and ThetaStar can be picked by name at any time. DWB and NavFn sit in the default slots,
-  which the launch overwrites with your chosen pair, so launch with `controller:=DWB planner:=NavFn` if the node needs
-  them (they are then picked as `FollowPath` and `GridBased`).
-
-Write the node in `terrain_nav_bringup/`, add it to `bringup.launch.py` behind an on/off argument, and compare runs
-with it on and off.
+To tune settings, add a map, node or algorithm, and compare the result, see the [development guide](DEVELOPMENT.md).

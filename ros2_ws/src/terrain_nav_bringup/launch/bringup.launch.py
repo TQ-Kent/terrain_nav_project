@@ -70,6 +70,9 @@ def _setup(context):
         actions.append(Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
                             name='lifecycle_manager_navigation', output='screen',
                             parameters=[{'autostart': True, 'node_names': [e for _, e, _ in SERVERS]}]))
+    if arg('adaptive') == 'true':
+        actions.append(Node(package='terrain_nav_bringup', executable='adaptive', output='screen',
+                            parameters=[sim_time]))
     if arg('rviz') == 'true':
         actions.append(Node(package='rviz2', executable='rviz2', output='screen', parameters=[sim_time],
                             arguments=['-d', os.path.join(share, 'rviz', 'nav.rviz')]))
@@ -83,6 +86,7 @@ def generate_launch_description():
             ('controller', 'RPP', 'DWB, RPP, MPPI or Graceful'),
             ('rviz', 'true', 'open RViz'),
             ('nav', 'true', 'false = simulator only'),
+            ('adaptive', 'false', 'safety distance follows the free space (adaptive.py)'),
             ('set', '', 'comma-separated overrides of config/nav.yaml')]
     # one ROS domain, this computer only: other robots on the network cannot disturb a measurement
     env = [SetEnvironmentVariable('ROS_DOMAIN_ID', '44'),

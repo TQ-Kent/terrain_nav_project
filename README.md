@@ -2,7 +2,7 @@
 
 One robot (TurtleBot3), simple maps, ROS 2 Jazzy / Nav2. We compare 4 global planners and 4 local controllers, in a
 Python simulator and in Unity. The goals and team plan are in [idea.md](idea.md) and [docs/TEAM_TASKS.md](docs/TEAM_TASKS.md).
-**How the code works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).**
+**How the code works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to develop: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Every file explained: [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md).**
 
 | | Algorithms |
 |---|---|
@@ -52,6 +52,7 @@ split it between computers and give `report.py` all the CSV files.
 | `collisions` | number of times the robot touched something |
 | `recoveries` | times Nav2 had to back up, spin or wait to get unstuck |
 | `planning_ms` | time to get the first path, measured from outside the planner |
+| `variant` | what was changed for the run: `adaptive` (from `--adaptive`) and any `--set` values; empty for the baseline |
 
 All pairs share the settings in `ros2_ws/src/terrain_nav_bringup/config/nav.yaml`. Per-algorithm settings are in
 `ros2_ws/src/terrain_navigation/config/nav2_params.yaml`.
