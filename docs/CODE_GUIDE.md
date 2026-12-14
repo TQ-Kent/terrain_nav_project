@@ -6,7 +6,8 @@ change the code see [DEVELOPMENT.md](DEVELOPMENT.md).
 Short names used below: **bringup** = `ros2_ws/src/terrain_nav_bringup/`, **Unity** = `unity_project/Assets/`.
 
 Contents: [Folders](#1-folders) · [Starting a run](#2-starting-a-run) · [Simulators](#3-the-two-simulators) ·
-[Driving](#4-the-driving-loop) · [Measuring](#5-measuring-and-checking) · [Other files](#other-files) ·
+[Driving](#4-the-driving-loop) ·
+[Where the algorithms are applied](#where-the-algorithms-are-applied) · [Measuring](#5-measuring-and-checking) · [Other files](#other-files) ·
 [Where to look](#where-to-look)
 
 ## 1. Folders
@@ -48,7 +49,7 @@ cannot tell which one it is talking to.
 
 | File | What it does |
 |---|---|
-| `Unity/Scripts/Scenario/ScenarioLoader.cs` | On Play, reads the same map file and builds boxes, poles, moving obstacles and the goal marker; frames the camera. ROS (x, y) is Unity (z = x, x = -y). |
+| `Unity/Scripts/Scenario/ScenarioLoader.cs` | On Play, reads the same map file and builds boxes, poles (red if unmapped), moving obstacles and their tracks, and the goal marker; sizes the floor, frames the camera so the robot drives left to right, and shows the map name. ROS (x, y) is Unity (z = x, x = -y). |
 | `Unity/Scripts/Kinematics/AGVController.cs` | Turns `/cmd_vel` into left and right wheel speeds. Stops after 0.5 s without a command. |
 | `Unity/Scripts/Sensors/LaserScanSensor.cs` | The lidar: casts 360 rays and publishes `/scan`. |
 | `Unity/Scripts/Kinematics/ROSTransformTreePublisher.cs` | Publishes where the robot and its parts are (`/tf`) and its speed (`/odom`). |
@@ -57,15 +58,15 @@ cannot tell which one it is talking to.
 | `Unity/Scripts/Core/TimeStamp.cs` | Converts that time to the ROS format. |
 | `Unity/Scripts/Core/TransformExtensions.cs` | Converts Unity positions to ROS coordinates. |
 | `Unity/Scripts/Core/TransformTreeNode.cs` | Walks the robot's parts so each one can be published. |
-| `Unity/Editor/BuildScenarioScene.cs` | Menu **TerrainNav > Build Scenario Scene**: recreates the scene (floor, light, camera, robot, loader). |
+| `Unity/Editor/BuildScenarioScene.cs` | Menu **TerrainNav > Choose Map...** picks the map for the next Play; **Build Scenario Scene** recreates the scene (floor, light, camera, robot, loader). |
 | `Unity/Editor/PlayScene.cs` | Lets the benchmark press Play without opening a window. |
 | `Unity/Scenes/Scenario.unity` | The one scene. |
 | `Unity/Prefabs/TurtleBot3ManualConfig.prefab` | The robot, with the drive, lidar, position and clock scripts attached. |
 | `Unity/Scripts/TerrainNav.Runtime.asmdef` | Tells Unity which packages our scripts need. |
 | `ros2_ws/src/ROS-TCP-Endpoint/` | Third-party bridge between Unity and ROS (a git submodule). Do not edit. |
 
-Which map Unity loads: the `-scenario` command line argument, else the path written in `unity_project/Logs/scenario.txt`,
-else `normal`.
+Which map Unity loads: the `-scenario` command line argument, else the path in `unity_project/Logs/scenario.txt` (written
+by **Choose Map...**), else `normal`.
 
 ## 4. The driving loop
 
@@ -83,6 +84,63 @@ standard behaviour tree. The launch also starts Nav2's path `smoother_server`, w
 | File | What it does |
 |---|---|
 | `bringup/terrain_nav_bringup/adaptive.py` | Optional (`adaptive:=true`). Reads `/scan`; `radius_for()` picks the safety margin and sends it to the local costmap. |
+
+## Where the algorithms are applied
+
+The planners and controllers are **not written in this repository**. They are compiled Nav2 libraries installed with
+ROS 2 in `/opt/ros/jazzy/lib`, such as `libnav2_navfn_planner.so`. Our code only chooses one and configures it.
+
+For `planner:=Smac2D controller:=RPP`:
+
+| Step | Where | What happens |
+|---|---|---|
+| 1. You pick | [`bringup.launch.py`](../ros2_ws/src/terrain_nav_bringup/launch/bringup.launch.py), `_setup()` | The names you type are checked |
+| 2. Names are translated | [`nav_config.py`](../ros2_ws/src/terrain_nav_bringup/terrain_nav_bringup/nav_config.py), `PLUGINS` | `RPP` becomes its Nav2 entry |
+| 3. Settings are loaded | [`nav2_params.yaml`](../ros2_ws/src/terrain_navigation/config/nav2_params.yaml) | Each `plugin:` line names the library to run |
+| 4. Your pair is made active | `nav_config.py`, `default_algorithms()` | It is copied into the default slots, `GridBased` and `FollowPath` |
+| 5. It runs | Nav2's `planner_server` and `controller_server` | The route is planned every second; speed is computed 10 times a second |
+
+**The one algorithm of our own** is the adaptive safety distance in
+[`adaptive.py`](../ros2_ws/src/terrain_nav_bringup/terrain_nav_bringup/adaptive.py). `radius_for()` is the rule, and `on_scan()` sends the result to
+the local costmap. It runs only with `adaptive:=true` or `--adaptive`. It changes how much room the controller keeps,
+not how the controller or planner calculates.
+
+To change how a path or speed is calculated, you need your own C++ plugin: see
+[Your own planner or controller](DEVELOPMENT.md#your-own-planner-or-controller).
+
+### Read the source code
+
+The links open Nav2 version 1.3.13 on GitHub, the version this project was built against. To check yours:
+`grep '<version>' /opt/ros/jazzy/share/nav2_navfn_planner/package.xml`
+
+**Planners**
+
+| Name | Idea | Read first | Then |
+|---|---|---|---|
+| `NavFn` | Spreads a cost outwards over the grid (Dijkstra, or A* as we set it), then walks downhill | [`navfn.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_navfn_planner/src/navfn.cpp): `calcNavFnAstar()`, `calcPath()` | [`navfn_planner.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_navfn_planner/src/navfn_planner.cpp) |
+| `Smac2D` | A* over grid cells | [`a_star.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_smac_planner/src/a_star.cpp): `createPath()` | [`smac_planner_2d.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_smac_planner/src/smac_planner_2d.cpp), [`node_2d.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_smac_planner/src/node_2d.cpp) |
+| `SmacHybrid` | A* that also tracks heading, so the route has drivable curves | [`a_star.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_smac_planner/src/a_star.cpp): `createPath()` | [`smac_planner_hybrid.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_smac_planner/src/smac_planner_hybrid.cpp), [`node_hybrid.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_smac_planner/src/node_hybrid.cpp) |
+| `ThetaStar` | A* that may cut straight across cells it can see past | [`theta_star.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_theta_star_planner/src/theta_star.cpp): `generatePath()`, `losCheck()` | [`theta_star_planner.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_theta_star_planner/src/theta_star_planner.cpp) |
+
+**Controllers**
+
+| Name | Idea | Read first | Then |
+|---|---|---|---|
+| `DWB` | Tries many speed and turn pairs and scores each with "critics" | [`dwb_local_planner.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_dwb_controller/dwb_core/src/dwb_local_planner.cpp): `coreScoringAlgorithm()`, `scoreTrajectory()` | scoring rules in [`dwb_critics/src/`](https://github.com/ros-navigation/navigation2/tree/1.3.13/nav2_dwb_controller/dwb_critics/src) |
+| `RPP` | Steers at a point ahead on the route; slows in curves and near obstacles | [`regulated_pure_pursuit_controller.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_regulated_pure_pursuit_controller/src/regulated_pure_pursuit_controller.cpp): `computeVelocityCommands()`, `applyConstraints()` | [`collision_checker.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_regulated_pure_pursuit_controller/src/collision_checker.cpp) |
+| `MPPI` | Samples thousands of random futures and averages the good ones | [`optimizer.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_mppi_controller/src/optimizer.cpp): `optimize()`, `updateControlSequence()` | scoring rules in [`critics/`](https://github.com/ros-navigation/navigation2/tree/1.3.13/nav2_mppi_controller/src/critics) |
+| `Graceful` | A formula that curves smoothly towards a target point | [`smooth_control_law.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_graceful_controller/src/smooth_control_law.cpp): `calculateRegularVelocity()`, `calculateCurvature()` | [`graceful_controller.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_graceful_controller/src/graceful_controller.cpp) |
+
+The safety margin that all of them react to is computed in [`inflation_layer.cpp`](https://github.com/ros-navigation/navigation2/blob/1.3.13/nav2_costmap_2d/plugins/inflation_layer.cpp).
+
+To read it in your editor, download it **outside this project**, so that `colcon build` does not compile it:
+
+```bash
+git clone -b 1.3.13 --depth 1 https://github.com/ros-navigation/navigation2.git ~/navigation2
+```
+
+Editing that copy changes nothing here. To change an algorithm, see
+[Your own planner or controller](DEVELOPMENT.md#your-own-planner-or-controller).
 
 ## 5. Measuring and checking
 

@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using TerrainNavigation.Scenarios;
 using UnityEditor;
@@ -11,6 +12,18 @@ namespace TerrainNavigation.EditorTools
     public static class BuildScenarioScene
     {
         public const string ScenePath = "Assets/Scenes/Scenario.unity";
+
+        // ScenarioLoader reads this file on Play. Start the ROS launch with the same scenario.
+        [MenuItem("TerrainNav/Choose Map...")]
+        public static void ChooseMap()
+        {
+            var path = EditorUtility.OpenFilePanel("Choose a map",
+                Path.GetFullPath("../ros2_ws/src/terrain_nav_bringup/scenarios"), "json");
+            if (path.Length == 0) return;
+            Directory.CreateDirectory("Logs");
+            File.WriteAllText("Logs/scenario.txt", path);
+            Debug.Log($"Next Play loads {path}");
+        }
 
         [MenuItem("TerrainNav/Build Scenario Scene")]
         public static void Build()

@@ -24,6 +24,7 @@ namespace TerrainNavigation.Scenarios
             public Bounds2D bounds;
             public Box[] boxes = new Box[0];
             public Circle[] circles = new Circle[0];
+            public Circle[] unmapped = new Circle[0];   // not in Nav2's map, only the lidar sees them
             public Mover[] movers = new Mover[0];
         }
 
@@ -36,6 +37,7 @@ namespace TerrainNavigation.Scenarios
         public Material moverMaterial;
 
         Data m_Data;
+        string m_Title;
         Rigidbody[] m_Movers;
         Vector3 m_Start;
         float m_MovingSince = -1f;
@@ -67,6 +69,7 @@ namespace TerrainNavigation.Scenarios
             var path = ScenarioPath(defaultScenario);
             m_Data = JsonUtility.FromJson<Data>(File.ReadAllText(path));
             Debug.Log($"ScenarioLoader: {Path.GetFullPath(path)}");
+            m_Title = Path.GetFileNameWithoutExtension(path);
 
             foreach (var b in m_Data.boxes)
             {
@@ -74,31 +77,64 @@ namespace TerrainNavigation.Scenarios
                 go.transform.localScale = new Vector3(b.h, Height, b.w);
             }
             foreach (var c in m_Data.circles) Cylinder("Pole", c.x, c.y, c.r, obstacleMaterial);
+            foreach (var c in m_Data.unmapped) Paint(Cylinder("Unmapped", c.x, c.y, c.r, obstacleMaterial), Color.red);
             m_Movers = new Rigidbody[m_Data.movers.Length];
             for (var i = 0; i < m_Movers.Length; i++)
             {
                 var m = m_Data.movers[i];
                 m_Movers[i] = Cylinder("Mover", m.x0, m.y0, m.r, moverMaterial).AddComponent<Rigidbody>();
                 m_Movers[i].isKinematic = true;
+                Track(m);
             }
 
             var goal = Make(PrimitiveType.Cylinder, "Goal", ToUnity(m_Data.goal.x, m_Data.goal.y, 0.005f), moverMaterial);
             DestroyImmediate(goal.GetComponent<Collider>());   // the lidar must not see it
             goal.transform.localScale = new Vector3(0.5f, 0.005f, 0.5f);
-            var green = goal.GetComponent<Renderer>().material;
-            green.color = new Color(0.1f, 0.8f, 0.2f);
+            Paint(goal, new Color(0.1f, 0.8f, 0.2f));
             if (robot != null) m_Start = robot.transform.position;
+            FitGround(m_Data.bounds);
             FrameCamera(m_Data.bounds);
         }
 
-        // Fits the top-down camera to the map, which differs in size between scenarios.
+        static void Paint(GameObject go, Color color) => go.GetComponent<Renderer>().material.color = color;
+
+        // A flat line on the floor showing where a mover travels.
+        void Track(Mover m)
+        {
+            var from = ToUnity(m.x0, m.y0, 0.005f);
+            var to = ToUnity(m.x1, m.y1, 0.005f);
+            if (from == to) return;
+            var line = Make(PrimitiveType.Cube, "Track", (from + to) / 2f, moverMaterial);
+            DestroyImmediate(line.GetComponent<Collider>());   // the lidar must not see it
+            line.transform.rotation = Quaternion.LookRotation(to - from);
+            line.transform.localScale = new Vector3(0.05f, 0.005f, Vector3.Distance(from, to));
+        }
+
+        void OnGUI()
+        {
+            if (m_Title == null) return;
+            var size = GUI.skin.box.CalcSize(new GUIContent(m_Title));
+            GUI.Box(new Rect(10f, Screen.height - size.y - 14f, size.x + 16f, size.y + 4f), m_Title);
+        }
+
+        // The floor in the scene is 30 x 30 m around the start; long maps would let the robot drive off it.
+        static void FitGround(Bounds2D b)
+        {
+            var ground = GameObject.Find("Ground");
+            if (ground == null) return;
+            ground.transform.position = ToUnity((b.x_min + b.x_max) / 2f, (b.y_min + b.y_max) / 2f, 0f);
+            // a Unity plane is 10 x 10 m at scale 1
+            ground.transform.localScale = new Vector3((b.y_max - b.y_min) / 10f + 1f, 1f, (b.x_max - b.x_min) / 10f + 1f);
+        }
+
+        // Fits the top-down camera to the map, which differs in size between scenarios. The robot drives left to right.
         static void FrameCamera(Bounds2D b)
         {
             var camera = Camera.main;
             if (camera == null || !camera.orthographic) return;
             var centre = ToUnity((b.x_min + b.x_max) / 2f, (b.y_min + b.y_max) / 2f, camera.transform.position.y);
-            camera.transform.position = centre;
-            camera.orthographicSize = Mathf.Max((b.x_max - b.x_min) / 2f, (b.y_max - b.y_min) / 2f / camera.aspect) + 0.5f;
+            camera.transform.SetPositionAndRotation(centre, Quaternion.Euler(90f, -90f, 0f));
+            camera.orthographicSize = Mathf.Max((b.y_max - b.y_min) / 2f, (b.x_max - b.x_min) / 2f / camera.aspect) + 1.5f;   // room for the on-screen panels
         }
 
         GameObject Make(PrimitiveType type, string name, Vector3 position, Material material)

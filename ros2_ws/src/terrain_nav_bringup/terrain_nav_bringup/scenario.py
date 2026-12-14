@@ -4,6 +4,7 @@ One file drives the Python simulator, Unity (ScenarioLoader.cs) and the benchmar
 Coordinates are the ROS map frame in metres; the robot always starts at (0, 0) facing +x.
   boxes:   axis-aligned, centre (x, y), size w along x and h along y
   circles: centre (x, y), radius r
+  unmapped: circles the lidar sees but Nav2's map does not contain
   movers:  circles of radius r going back and forth between (x0, y0) and (x1, y1) at `speed`;
            they start moving when the robot does, so every run sees the same motion
 """
@@ -44,7 +45,7 @@ def path_of(name, directory=None):
 def load(path):
     with open(path) as f:
         s = json.load(f)
-    for key in ('boxes', 'circles', 'movers'):
+    for key in ('boxes', 'circles', 'unmapped', 'movers'):
         s.setdefault(key, [])
     return s
 
@@ -60,8 +61,8 @@ def mover_position(m, t):
 
 
 def circles_at(s, t):
-    """Static circles plus the movers where they are t seconds after they started."""
-    out = [(c['x'], c['y'], c['r']) for c in s['circles']]
+    """Static circles (mapped and unmapped) plus the movers where they are t seconds after they started."""
+    out = [(c['x'], c['y'], c['r']) for c in s['circles'] + s.get('unmapped', [])]
     return out + [(*mover_position(m, t), m['r']) for m in s['movers']]
 
 
@@ -118,7 +119,7 @@ def grid(s, resolution=0.05):
     xs = np.arange(b['x_min'] + resolution / 2, b['x_max'], resolution)
     ys = np.arange(b['y_min'] + resolution / 2, b['y_max'], resolution)
     px, py = np.meshgrid(xs, ys)
-    return distance_to_obstacles(dict(s, movers=[]), 0.0, px, py), b['x_min'], b['y_min']
+    return distance_to_obstacles(dict(s, movers=[], unmapped=[]), 0.0, px, py), b['x_min'], b['y_min']
 
 
 def write_map(s, directory, resolution=0.05):

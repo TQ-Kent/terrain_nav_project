@@ -2,7 +2,7 @@
 """Drive one goal per run and score it. One CSV row per run.
 
     source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash
-    python3 tools/benchmark.py                                     # everything: 16 pairs x 8 scenarios x 10 (~20 h)
+    python3 tools/benchmark.py                                     # everything: 16 pairs x 9 scenarios x 10 (~a day)
     python3 tools/benchmark.py --planner Smac2D --controller RPP DWB --scenario gap wall --trials 3
     python3 tools/benchmark.py --adaptive --out results/adaptive.csv ...
     python3 tools/benchmark.py --sim unity ...                     # Unity editor closed (or add --editor)
@@ -150,7 +150,7 @@ def main():
     ap.add_argument('--sim', choices=['python', 'unity'], default='python')
     ap.add_argument('--planner', nargs='+', choices=PLANNERS, default=PLANNERS)
     ap.add_argument('--controller', nargs='+', choices=CONTROLLERS, default=CONTROLLERS)
-    ap.add_argument('--scenario', nargs='+', choices=SCENARIOS, default=SCENARIOS)
+    ap.add_argument('--scenario', nargs='+', choices=SCENARIOS, default=[s for s in SCENARIOS if not s.startswith('arena_')])
     ap.add_argument('--trials', type=int, default=10)
     ap.add_argument('--timeout', type=float, default=90.0, help='simulated seconds allowed to reach the goal')
     ap.add_argument('--editor', action='store_true', help='with --sim unity: press Play in the open editor')

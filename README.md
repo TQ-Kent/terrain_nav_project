@@ -1,7 +1,7 @@
 # Pathfinding and obstacle avoidance comparison
 
 One robot (TurtleBot3), simple maps, ROS 2 Jazzy / Nav2. We compare 4 global planners and 4 local controllers, in a
-Python simulator and in Unity. The goals and team plan are in [idea.md](idea.md) and [docs/TEAM_TASKS.md](docs/TEAM_TASKS.md).
+Python simulator and in Unity. The goals and team plan are in [idea.md](docs/idea.md) and [docs/TEAM_TASKS.md](docs/TEAM_TASKS.md).
 **How the code works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to develop: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Every file explained: [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md).**
 
 | | Algorithms |
@@ -28,8 +28,10 @@ ros2 launch terrain_nav_bringup bringup.launch.py scenario:=gap planner:=Smac2D 
 ```
 RViz opens. Click **2D Goal Pose** and click on the map; the scenario's own goal is the green disc in Unity (x = 7, y = 0; x = 12 on `course`).
 
-For Unity, add `sim:=unity`, open `unity_project/Assets/Scenes/Scenario.unity` and press Play. To choose the scenario
-Unity shows, write its full path into `unity_project/Logs/scenario.txt` (it shows `normal` without that file).
+For Unity, add `sim:=unity`, open `unity_project/Assets/Scenes/Scenario.unity` and press Play. To choose the map Unity
+shows, use the menu **TerrainNav > Choose Map...** before pressing Play, and pick the same one as `scenario:=` (it shows
+`normal` until you choose). The map's name is in the bottom-left corner; red poles are not in the planner's map, and
+orange lines show where obstacles move.
 
 Other ROS commands need the same network settings as the launch:
 `export ROS_DOMAIN_ID=44 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ROS_LOCALHOST_ONLY=0`
@@ -67,9 +69,11 @@ All pairs share the settings in `ros2_ws/src/terrain_nav_bringup/config/nav.yaml
  "goal": {"x": 7.0, "y": 0.0},
  "boxes":   [{"x": 3.5, "y": 0.0, "w": 0.2, "h": 3.6}],
  "circles": [{"x": 2.0, "y": 1.0, "r": 0.1}],
+ "unmapped": [{"x": 3.0, "y": 0.0, "r": 0.1}],
  "movers":  [{"r": 0.2, "x0": 4.0, "y0": -1.8, "x1": 4.0, "y1": 1.8, "speed": 0.4}]}
 ```
-Metres; the robot starts at (0, 0) facing +x, and +y is to its left. Outer walls are ordinary boxes. To add a
+Metres; the robot starts at (0, 0) facing +x, and +y is to its left. `unmapped` circles are seen by the lidar but
+are not in the planner's map. Outer walls are ordinary boxes. To add a
 scenario, copy a file, edit it and rebuild (`colcon build`).
 
 ![The course map](docs/course_map.png)

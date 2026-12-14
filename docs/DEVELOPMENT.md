@@ -15,6 +15,12 @@ Build after adding a file or editing `setup.py`, a scenario or a settings file:
 cd ros2_ws && colcon build --symlink-install && cd ..
 ```
 
+## Adding a map
+
+Copy a file in `ros2_ws/src/terrain_nav_bringup/scenarios/`, edit it and build. The format is in the
+[README](../README.md#scenarios). Use `unmapped` for an obstacle the robot must discover with its lidar. A file whose
+name starts with `arena_` is run by the benchmark only when you name it with `--scenario`.
+
 ## The work cycle
 
 1. **Branch:** `git switch -c exp/<your-idea>`

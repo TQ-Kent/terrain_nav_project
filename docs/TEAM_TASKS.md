@@ -7,6 +7,7 @@
 2. Follow **Setup** in [README.md](../README.md).
 3. Watch one run: `ros2 launch terrain_nav_bringup bringup.launch.py scenario:=course`, then click a goal with
    **2D Goal Pose**.
+4. Before changing code, read the [code guide](CODE_GUIDE.md) and the [development guide](DEVELOPMENT.md).
 
 Only ROS 2 is needed. Unity is optional except for person 1.
 
@@ -14,10 +15,12 @@ Only ROS 2 is needed. Unity is optional except for person 1.
 
 | Person | Role | Over the project |
 |---|---|---|
-| 1 | Maps and simulation | Owns the scenarios and both simulators; confirms the best results in Unity; later: adaptive safety distance |
+| 1 | Maps and simulation | Owns the scenarios and both simulators; confirms the best results in Unity; later: test and improve the adaptive safety distance |
 | 2 | Global planners | Explains NavFn, Smac 2D, Smac Hybrid-A*, Theta*; compares them; later: rule for combining algorithms |
 | 3 | Local controllers | Explains DWB, Regulated Pure Pursuit, MPPI, Graceful; compares them; later: rule for combining algorithms |
-| 4 | Testing and data | Runs the full benchmark, makes tables and charts, writes up results; later: adaptive safety distance |
+| 4 | Testing and data | Runs the full benchmark, makes tables and charts, writes up results; later: test and improve the adaptive safety distance |
+
+A first version of the adaptive safety distance already exists (`adaptive.py`, not tuned, not yet shown to help).
 
 ## First week
 
@@ -66,5 +69,5 @@ Only ROS 2 is needed. Unity is optional except for person 1.
 ## End of week 1, together (1 hour)
 
 - Each person explains their part in 5 minutes.
-- Agree on the questions for the supervisor (end of [idea.md](../idea.md)).
+- Agree on the questions for the supervisor (end of [idea.md](idea.md)).
 - Start the full benchmark.

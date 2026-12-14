@@ -50,3 +50,10 @@ def test_goal_is_reachable(path):
 
 def test_scenarios_are_found():
     assert FILES
+
+
+def test_unmapped_obstacle_is_seen_but_not_in_the_map():
+    s = {'bounds': {'x_min': 0.0, 'x_max': 3.0, 'y_min': -1.0, 'y_max': 1.0},
+         'boxes': [], 'circles': [], 'movers': [], 'unmapped': [{'x': 2.0, 'y': 0.0, 'r': 0.1}]}
+    assert beam(scenario.raycast(s, 0.0, 0.0, 0.0, 0.0), 0) == pytest.approx(1.9 - scenario.LIDAR_X, abs=0.01)
+    assert scenario.grid(s)[0].min() > 0.5
