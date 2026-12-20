@@ -1,0 +1,15 @@
+Nav2 global planner comparison benchmark
+Date: 2026-12-20
+ROS distro: Jazzy on Ubuntu 24.04.5 LTS (WSL)
+Installed package version: ros-jazzy-nav2-planner 1.3.14-1noble.20261109.090519
+Source checkout path: D:\3rd_5thVGU\robotics\PlannerAlgorithm\navigation2
+Source checkout ref: main @ 098196f87 (not used to run planner binaries)
+Map: tools/planner_benchmarking/100by100_20.yaml (2000 x 2000 cells, 0.05 m/cell)
+Planner IDs in result order: Navfn, ThetaStar, Smac2d, SmacHybrid
+Accepted successful shared pairs: 100
+Attempts: 103
+Seed: 33
+SmacHybrid model: DUBIN; minimum_turning_radius=0.4 m; bins=72
+Run method: included capture_results.py; planner_server loaded from installed ROS Jazzy Nav2 packages
+Outputs: results.pickle.gz, costmap.pickle.gz, planners.pickle.gz, plots/*.png, plots/summary.csv
+Caution: this is a real 100-pair comparison, but it reflects Nav2 1.3.14 apt binaries, not the 1.3.13 source tag.
