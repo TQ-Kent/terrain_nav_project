@@ -62,3 +62,18 @@ robot; that is stated as a limit wherever a result is quoted.
   (`docs/DEVELOPMENT.md`, "Check the load"). 
 - No trip lost: `tools/run_shards.sh` retries; the number of rows must equal the number of planned trips.
 - Python results are confirmed in Unity before a "best pair" is claimed.
+
+## The budgeted final run (21 December 2026)
+
+Sized to about 2 h in Python and 1 h in Unity, so it is small. Seeds 11 to 14 in Python, 101 to 105 in Unity, on the four study maps.
+
+1. **Step A:** NavFn with DWB, RPP, MPPI, Graceful, AdaptiveHybrid, VO_TTC, VFH and PurePursuit: 128 trips.
+2. **Step B:** the three best controllers of step A (most clean trips, ties by time; PurePursuit is a floor and is never chosen) with Smac2D, SmacHybrid and ThetaStar: 144 trips.
+3. **Unity:** the three best pairs from Python, 5 fresh seeds on each map: 60 trips.
+
+A pair is called **best** only if its share of clean trips is at least 15 points above the runner-up's in Python and the order
+is the same in Unity. It need not be significantly better (that needs many more trips). If no pair has that gap, all pairs
+within 15 points of the top are proposed together. "No luck" means no failure on any trip, in both simulators.
+
+Limit: 16 trips per pair in Python and 20 in Unity only show that the failure rate is probably below 3/n (rule of three,
+about 19 % and 15 %). More seeds (11 to 40, 101 to 130) can be added by running the same command again.
