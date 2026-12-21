@@ -12,22 +12,12 @@ namespace TerrainNavigation.ClockSync
         [SerializeField]
         private float m_PublishRateSeconds = 0.02f; // 50Hz
 
-        static ROSClockPublisher s_Active;
-
         private ROSConnection m_ROS;
         private float m_LastPublishTime;
 
         void Start()
         {
-            // The TurtleBot prefab and the scene may both carry a clock publisher; keep only one.
-            if (s_Active != null && s_Active != this)
-            {
-                Debug.LogWarning($"Duplicate ROSClockPublisher on '{name}' disabled (using '{s_Active.name}').");
-                enabled = false;
-                return;
-            }
-            s_Active = this;
-            // Nav2/SLAM run on this sim clock: it must keep ticking when Unity is not the focused window.
+            // Nav2 runs on this sim clock: it must keep ticking when Unity is not the focused window.
             Application.runInBackground = true;
             QualitySettings.vSyncCount = 0;       // a blocked swap (unfocused/occluded window) would stall the sim clock
             Application.targetFrameRate = 60;
@@ -35,14 +25,8 @@ namespace TerrainNavigation.ClockSync
             m_ROS.RegisterPublisher<ClockMsg>(m_TopicName);
         }
 
-        void OnDestroy()
-        {
-            if (s_Active == this) s_Active = null;
-        }
-
         void Update()
         {
-            if (m_ROS == null) return;
             if (Time.time - m_LastPublishTime >= m_PublishRateSeconds)
             {
                 double timeSeconds = Time.timeAsDouble;

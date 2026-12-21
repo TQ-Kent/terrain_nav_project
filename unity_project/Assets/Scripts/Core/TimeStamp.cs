@@ -24,21 +24,9 @@ namespace Unity.Robotics.Core
             NanoSeconds = (uint)nsec;
         }
 
-        // From a ROS 2 Time message
-        TimeStamp(int sec, uint nsec)
-        {
-            Seconds = sec;
-            NanoSeconds = nsec;
-        }
-
         public static implicit operator TimeMsg(TimeStamp stamp)
         {
             return new TimeMsg(stamp.Seconds, stamp.NanoSeconds);
-        }
-
-        public static implicit operator TimeStamp(TimeMsg stamp)
-        {
-            return new TimeStamp(stamp.sec, stamp.nanosec);
         }
     }
 }

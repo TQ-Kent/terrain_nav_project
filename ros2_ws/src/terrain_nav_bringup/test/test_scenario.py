@@ -57,3 +57,38 @@ def test_unmapped_obstacle_is_seen_but_not_in_the_map():
          'boxes': [], 'circles': [], 'movers': [], 'unmapped': [{'x': 2.0, 'y': 0.0, 'r': 0.1}]}
     assert beam(scenario.raycast(s, 0.0, 0.0, 0.0, 0.0), 0) == pytest.approx(1.9 - scenario.LIDAR_X, abs=0.01)
     assert scenario.grid(s)[0].min() > 0.5
+
+
+def test_t0_starts_a_mover_further_along_its_track():
+    mover = {'x0': 0.0, 'y0': 0.0, 'x1': 4.0, 'y1': 0.0, 'speed': 1.0}
+    assert scenario.mover_position(dict(mover, t0=1.0), 0.0) == scenario.mover_position(mover, 1.0)
+
+
+def test_looped_finds_a_circle_but_not_a_straight_or_a_detour():
+    angle = [i * 0.1 for i in range(80)]
+    circle = [(math.cos(a), math.sin(a)) for a in angle]               # 1 m radius, goes round once
+    straight = [(0.05 * i, 0.0) for i in range(200)]
+    detour = [(0.05 * i, 0.0) for i in range(60)] + [(3.0, 0.05 * i) for i in range(60)]
+    assert scenario.looped(circle)
+    assert not scenario.looped(straight)
+    assert not scenario.looped(detour)
+
+
+def corridor(mover):
+    """A corridor 1.8 m wide from the start to the goal with one mover in it."""
+    return {'bounds': {'x_min': -1.0, 'x_max': 5.0, 'y_min': -2.0, 'y_max': 2.0}, 'goal': {'x': 4.0, 'y': 0.0},
+            'boxes': [{'x': 2.0, 'y': 1.0, 'w': 8.0, 'h': 0.2}, {'x': 2.0, 'y': -1.0, 'w': 8.0, 'h': 0.2}],
+            'circles': [], 'unmapped': [], 'movers': [dict(x0=2.0, x1=2.0, **mover)]}
+
+
+def test_a_mover_crossing_the_corridor_can_be_passed_by_waiting():
+    assert scenario.solvable(corridor(dict(r=0.2, y0=-0.7, y1=0.7, speed=0.15)))
+
+
+def test_a_mover_filling_the_corridor_cannot_be_passed():
+    assert not scenario.solvable(corridor(dict(r=0.7, y0=0.0, y1=0.0, speed=0.0)))
+
+
+def test_shortest_route_reaches_the_goal():
+    length, route = scenario.shortest_route(corridor(dict(r=0.2, y0=0.0, y1=0.0, speed=0.0)))
+    assert 3.9 < length < 4.2 and math.hypot(route[-1][0] - 4.0, route[-1][1]) < 0.1

@@ -27,8 +27,7 @@ namespace TerrainNavigation.Kinematics
         double m_PublishRateHz = 20f;
         [SerializeField]
         List<string> m_GlobalFrameIds = new List<string> { "odom" };
-        // Leave "map" out when slam_toolbox owns the map->odom transform (2D SLAM mode).
-        // Use { "map", "odom" } for ground-truth localization (3D pipeline).
+        // "map" is left out: the launch file publishes map->odom.
         [SerializeField]
         GameObject m_RootGameObject;
 
@@ -38,7 +37,7 @@ namespace TerrainNavigation.Kinematics
         ArticulationBody m_RootBody;
 
         double PublishPeriodSeconds => 1.0f / m_PublishRateHz;
-        bool ShouldPublishMessage => Clock.NowTimeInSeconds > m_LastPublishTimeSeconds + PublishPeriodSeconds;
+        bool ShouldPublishMessage => Clock.Now > m_LastPublishTimeSeconds + PublishPeriodSeconds;
 
         void Start()
         {
@@ -121,7 +120,7 @@ namespace TerrainNavigation.Kinematics
 
             var tfMessage = new TFMessageMsg(tfMessageList.ToArray());
             m_ROS.Publish(k_TfTopic, tfMessage);
-            m_LastPublishTimeSeconds = Clock.FrameStartTimeInSeconds;
+            m_LastPublishTimeSeconds = Clock.time;
         }
 
         void Update()

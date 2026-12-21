@@ -2,12 +2,12 @@
 
 One robot (TurtleBot3), simple maps, ROS 2 Jazzy / Nav2. We compare 4 global planners and 4 local controllers, in a
 Python simulator and in Unity. The goals and team plan are in [idea.md](docs/idea.md) and [docs/TEAM_TASKS.md](docs/TEAM_TASKS.md).
-**How the code works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to develop: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Every file explained: [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md).**
+**How the code works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to develop: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Every file explained: [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md). How the pair is chosen: [docs/SELECTION.md](docs/SELECTION.md).**
 
 | | Algorithms |
 |---|---|
 | Planner (finds the route) | `NavFn`, `Smac2D`, `SmacHybrid`, `ThetaStar` |
-| Controller (follows it, avoids obstacles) | `DWB`, `RPP`, `MPPI`, `Graceful` |
+| Controller (follows it, avoids obstacles) | `DWB`, `RPP`, `MPPI`, `Graceful` (also `AdaptiveHybrid`, `VO_TTC`, `StopWait`, `VFH`, `APF`: a teammate's; [how each works](docs/CONTROLLERS.md)) |
 
 ## Setup
 
@@ -26,6 +26,7 @@ Run every command below from the repository root, after `source /opt/ros/jazzy/s
 ```bash
 ros2 launch terrain_nav_bringup bringup.launch.py scenario:=gap planner:=Smac2D controller:=RPP
 ```
+Add `auto_goal:=true` to drive to the map's own goal without clicking.
 RViz opens. Click **2D Goal Pose** and click on the map; the scenario's own goal is the green disc in Unity (x = 7, y = 0; x = 12 on `course`).
 
 For Unity, add `sim:=unity`, open `unity_project/Assets/Scenes/Scenario.unity` and press Play. To choose the map Unity
@@ -42,19 +43,27 @@ Other ROS commands need the same network settings as the launch:
 python3 tools/benchmark.py --planner Smac2D NavFn --controller RPP DWB --scenario gap wall --trials 3
 python3 tools/report.py
 ```
+Add `--rviz` to watch each run (RViz takes computer power, so leave it off for numbers you report). In the Python
+simulator RViz also draws the real obstacles: red ones are not in the planner's map, orange ones move.
 Add `--sim unity` to run in Unity (editor closed, or add `--editor`). Rows are added to `results/runs.csv`, so an
 interrupted run keeps what it finished. Without any filters it runs 16 pairs x 9 scenarios x 10 trials, about a day:
 split it between computers and give `report.py` all the CSV files.
 
 | Column | Meaning |
 |---|---|
-| `reached` | 1 if the robot arrived within the time limit (`--timeout`, 90 s) |
+| `reached` | 1 if the robot arrived within the time limit (`--timeout`, 90 s); a robot standing still for 20 s fails sooner |
 | `time_s`, `path_m` | simulated time and distance driven |
 | `min_clearance_m` | smallest gap between the robot's body and any obstacle |
 | `collisions` | number of times the robot touched something |
 | `recoveries` | times Nav2 had to back up, spin or wait to get unstuck |
 | `planning_ms` | time to get the first path, measured from outside the planner |
 | `variant` | what was changed for the run: `adaptive` (from `--adaptive`) and any `--set` values; empty for the baseline |
+| `avg_speed` | distance driven / time (m/s) |
+| `near_pct`, `stopped_s` | share of the time closer than 10 cm to an obstacle; time standing still |
+| `accel`, `turn_accel` | how much speed and turning change per second: lower is smoother |
+
+Trip number 2, 3, ... starts the moving obstacles further along their tracks, the same for every algorithm. Trips that
+are already in the CSV are skipped, so repeat the command to finish an interrupted run. Each path is saved in `paths/`.
 
 All pairs share the settings in `ros2_ws/src/terrain_nav_bringup/config/nav.yaml`. Per-algorithm settings are in
 `ros2_ws/src/terrain_navigation/config/nav2_params.yaml`.
@@ -62,7 +71,9 @@ All pairs share the settings in `ros2_ws/src/terrain_nav_bringup/config/nav.yaml
 ## Scenarios
 
 `thin`, `normal`, `dense` (obstacle density), `wall`, `pole`, `gap`, `cluster`, `moving` (obstacle types) and `course`
-(all of them on one longer map), in `ros2_ws/src/terrain_nav_bringup/scenarios/`. One file drives both simulators:
+(all of them on one longer map), in `ros2_ws/src/terrain_nav_bringup/scenarios/`. The study uses only the four with moving obstacles:
+`moving`, `course`, `arena_p6_slow` and `arena_p7_fast` (the benchmark's default); the fastest mover goes as fast as the robot (0.5 m/s). The eight harder `arena_*` maps
+rebuild a study of ours in Nav2 (see [docs/ARENA_STUDY.md](docs/ARENA_STUDY.md)); the benchmark runs them only when named. One file drives both simulators:
 
 ```json
 {"bounds": {"x_min": -1.5, "x_max": 8.5, "y_min": -3.5, "y_max": 3.5},
@@ -76,7 +87,7 @@ Metres; the robot starts at (0, 0) facing +x, and +y is to its left. `unmapped` 
 are not in the planner's map. Outer walls are ordinary boxes. To add a
 scenario, copy a file, edit it and rebuild (`colcon build`).
 
-![The course map](docs/course_map.png)
+![The course map](docs/images/course_map.png)
 
 ## How alike are the two simulators?
 

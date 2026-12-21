@@ -1,69 +1,18 @@
-using System;
 using UnityEngine;
 
 namespace Unity.Robotics.Core
 {
     /// <summary>
-    /// Provides simulation clock abstraction for ROS time synchronization.
+    /// Simulation time in seconds, for ROS time stamps.
     /// Ported from Robotics-Nav2-SLAM-Example for Unity 6 + ROS 2 Jazzy.
     /// </summary>
     public static class Clock
     {
-        public enum ClockMode
-        {
-            // Time delta scaled by simulation speed to the start of the current frame
-            UnityScaled,
-        }
+        /// <summary>Time at the start of the current frame.</summary>
+        public static double time => Time.timeAsDouble;
 
-        static readonly DateTime k_UnixEpoch = new DateTime(1970, 1, 1, 0, 0, 0, 0);
-        static readonly double k_StartTimeEpochSeconds = SecondsSinceUnixEpoch - Time.realtimeSinceStartupAsDouble;
-
-        static double SecondsSinceUnixEpoch => (DateTime.Now - k_UnixEpoch).TotalSeconds;
-        static double UnityUnscaledTimeSinceFrameStart =>
-            Time.realtimeSinceStartupAsDouble - Time.unscaledTimeAsDouble;
-
-        public static double FrameStartTimeInSeconds
-        {
-            get
-            {
-                return Mode switch
-                {
-                    ClockMode.UnityScaled => Time.timeAsDouble,
-                    _ => throw new NotImplementedException()
-                };
-            }
-        }
-
-        public static double NowTimeInSeconds
-        {
-            get
-            {
-                return Mode switch
-                {
-                    ClockMode.UnityScaled => Time.timeAsDouble + UnityUnscaledTimeSinceFrameStart * Time.timeScale,
-                    _ => throw new NotImplementedException()
-                };
-            }
-        }
-
-        public static float DeltaTimeInSeconds
-        {
-            get
-            {
-                return Mode switch
-                {
-                    ClockMode.UnityScaled => Time.deltaTime,
-                    _ => Time.unscaledDeltaTime,
-                };
-            }
-        }
-
-        public static ClockMode Mode = ClockMode.UnityScaled;
-
-        // Simple interfaces
-        public static double Now => NowTimeInSeconds;
-        public static double time => FrameStartTimeInSeconds;
-        public static float deltaTime => DeltaTimeInSeconds;
-
+        /// <summary>Time right now, including what has passed since the frame started.</summary>
+        public static double Now =>
+            Time.timeAsDouble + (Time.realtimeSinceStartupAsDouble - Time.unscaledTimeAsDouble) * Time.timeScale;
     }
 }

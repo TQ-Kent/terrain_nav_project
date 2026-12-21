@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Draws the diagrams of docs/CODE_GUIDE.md. Edit the boxes below, then: python3 tools/draw_code_maps.py"""
+"""Draws the diagrams of docs/CODE_GUIDE.md and docs/CONTROLLERS.md. Edit below, then: python3 tools/draw_code_maps.py"""
+import math
 import os
 
 from PIL import Image, ImageDraw, ImageFont
 
-DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs')
+IMAGES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs', 'images')
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans{}.ttf'
 TITLE, HEAD, BODY, SMALL = (ImageFont.truetype(FONT.format('-Bold'), 38), ImageFont.truetype(FONT.format('-Bold'), 25),
                             ImageFont.truetype(FONT.format(''), 22), ImageFont.truetype(FONT.format(''), 20))
@@ -48,16 +49,18 @@ class Page:
             x += 90 + SMALL.getlength(text)
 
     def save(self, name):
-        self.image.save(os.path.join(DOCS, name))
+        self.image.save(os.path.join(IMAGES, name))
 
 
 def overview():
-    p = Page('1. The folders and how they connect', 1400, 930)
+    p = Page('1. The folders and how they connect', 1400, 1100)
     p.box(470, 100, 460, 130, 'tools/', ['run, score and compare', 'benchmark, report, parity'])
-    p.box(470, 340, 460, 160, 'terrain_nav_bringup/', ['launch file, Python simulator,', 'scenarios, shared settings,',
+    p.box(470, 340, 460, 160, 'terrain_nav_bringup/', ['launch file, maps,', 'shared settings,',
                                                       'adaptive node'])
     p.box(1040, 340, 320, 160, 'terrain_navigation/', ['nav2_params.yaml:', 'each algorithm\'s', 'settings'], DATA)
     p.box(40, 340, 320, 160, 'unity_project/', ['the second simulator', '(3D scene, robot)'], UNITY)
+    p.box(470, 860, 460, 130, 'team_controllers/', ['teammate\'s controllers,', 'one per file'])
+    p.arrow([(930, 470), (985, 470), (985, 925), (930, 925)], 'starts one,\nif chosen', (985, 800))
     p.box(470, 660, 460, 130, 'Nav2', ['plans the route and drives', '(installed with ROS 2)'], NAV2)
     p.box(40, 660, 320, 130, 'ROS-TCP-Endpoint', ['bridge: Unity <-> ROS'], NAV2)
     p.arrow([(700, 230), (700, 340)], 'starts it', (700, 285))
@@ -66,7 +69,9 @@ def overview():
     p.arrow([(470, 380), (360, 380)], 'scenario\nfiles', (415, 340))
     p.arrow([(200, 500), (200, 660)], 'sensors up,\ndrive commands down', (210, 578), both=True)
     p.arrow([(360, 725), (470, 725)], '', both=True)
-    p.legend(860)
+    p.box(1040, 660, 320, 130, 'python_sim/', ['the Python simulator'])
+    p.arrow([(880, 500), (880, 590), (1200, 590), (1200, 660)], 'starts it', (1040, 562))
+    p.legend(1040)
     p.save('code_1_folders.png')
 
 
@@ -83,10 +88,10 @@ def startup():
     p.box(780, 650, 500, 130, 'scenario.py', ['scenarios/<name>.json', '-> temporary map for Nav2'])
     p.arrow([(560, 560), (560, 605), (370, 605), (370, 650)], 'asks for settings', (370, 612))
     p.arrow([(840, 560), (840, 605), (1030, 605), (1030, 650)], 'asks for the map', (1030, 612))
-    p.box(40, 890, 300, 130, 'simulator', ['sim.py, or bridge', 'for Unity'])
+    p.box(40, 890, 300, 130, 'simulator', ['python_sim, or', 'bridge for Unity'])
     p.box(380, 890, 300, 130, 'map_server', ['+ map->odom', 'transform'], NAV2)
     p.box(720, 890, 300, 130, 'Nav2 servers', ['planner, controller,', 'safety and others'], NAV2)
-    p.box(1060, 890, 300, 130, 'optional', ['adaptive.py,', 'RViz'])
+    p.box(1060, 890, 300, 130, 'optional', ['adaptive, auto_goal,', 'RViz'])
     p.arrow([(700, 560), (700, 830)])
     p.draw.line([(190, 830), (1210, 830)], fill=LINE, width=4)
     for x in (190, 530, 870, 1210):
@@ -104,7 +109,7 @@ def simulators():
     p.arrow([(450, 150), (330, 150), (330, 225)])
     p.arrow([(950, 150), (1070, 150), (1070, 225)])
     p.box(80, 290, 500, 130, 'scenario.py', ['lidar rays, collision distance,', 'moving obstacles'])
-    p.box(80, 500, 500, 160, 'sim.py', ['moves the robot every 0.02 s', 'and publishes what the', 'sensors would see'])
+    p.box(80, 500, 500, 160, 'python_sim/sim.py', ['moves the robot every 0.02 s', 'and publishes what the', 'sensors would see'])
     p.arrow([(330, 420), (330, 500)], 'used by', (330, 460))
     p.box(820, 290, 500, 130, 'ScenarioLoader.cs', ['builds boxes, poles, movers', 'and goal on Play'], UNITY)
     p.box(820, 500, 500, 290, 'TurtleBot3 prefab (the robot)', ['AGVController: drives wheels',
@@ -158,13 +163,116 @@ def measuring():
     p.arrow([(700, 410), (700, 490)])
     p.box(40, 660, 400, 160, 'check_parity.py', ['same commands to Python', 'and Unity: do they', 'behave alike?'])
     p.box(500, 660, 400, 160, 'run_tests.sh', ['runs all tests'])
-    p.box(960, 660, 400, 160, 'the tests', ['test_scenario.py', 'test_nav_config.py', 'test_adaptive.py', 'CoreTests.cs'])
+    p.box(960, 660, 400, 160, 'the tests', ['test_scenario.py', 'test_nav_config.py', 'test_adaptive, _auto_goal', 'CoreTests.cs'])
     p.arrow([(900, 740), (960, 740)])
     p.legend(870)
     p.save('code_5_measuring.png')
 
 
+ROUTE, TRY, PICK, OBSTACLE = (150, 158, 170), (170, 195, 235), (20, 100, 200), (205, 70, 60)
+
+
+def arc(draw, x, y, curve, length, colour, width=3):
+    """A path starting at (x, y) heading right; positive curve bends upwards."""
+    points, heading = [(x, y)], 0.0
+    for _ in range(20):
+        heading += curve * length / 20
+        x, y = x + length / 20 * math.cos(heading), y - length / 20 * math.sin(heading)
+        points.append((x, y))
+    draw.line(points, fill=colour, width=width, joint='curve')
+    return x, y
+
+
+def dot(draw, x, y, r, colour):
+    draw.ellipse([x - r, y - r, x + r, y + r], fill=colour)
+
+
+def ideas():
+    """One small sketch per controller: blue dot = robot, grey = route, red = obstacle."""
+    p = Page('How each controller picks its next move', 1500, 1270)
+    d = p.draw
+    panels = [('DWB', 'try many arcs, score them, take the best'), ('RPP', 'steer at a point ahead on the route'),
+              ('MPPI', 'try random paths, average the good ones'), ('Graceful', 'one smooth curve to a target'),
+              ('VO / TTC', 'drop arcs that will meet a mover'), ('StopWait', 'stop while something is ahead'),
+              ('VFH+', 'pick a free direction'), ('APF', 'route pulls, obstacles push'),
+              ('AdaptiveHybrid', 'switch between four behaviours')]
+    for i, (name, idea) in enumerate(panels):
+        x, y = 30 + 490 * (i % 3), 100 + 380 * (i // 3)
+        d.rounded_rectangle([x, y, x + 470, y + 360], 14, outline=LINE, width=2)
+        d.text((x + 235, y + 28), name, font=HEAD, fill=INK, anchor='mm')
+        d.text((x + 235, y + 332), idea, font=SMALL, fill=INK, anchor='mm')
+        rx, ry, gx = x + 60, y + 190, x + 420
+        if name not in ('VFH+', 'AdaptiveHybrid'):
+            d.line([(rx, ry), (gx, ry)], fill=ROUTE, width=8)
+        if name in ('DWB', 'VO / TTC'):
+            for k in range(-4, 5):
+                arc(d, rx, ry, k * 0.0014, 220, TRY)
+            arc(d, rx, ry, -0.0032 if name == 'VO / TTC' else 0.0, 270, PICK, 6)
+        if name == 'DWB':
+            dot(d, x + 300, y + 95, 28, OBSTACLE)
+        if name in ('VO / TTC', 'StopWait'):
+            dot(d, x + 290, y + 95, 26, OBSTACLE)
+            p.arrow([(x + 290, y + 125), (x + 290, y + 170)])
+        if name == 'RPP':
+            px, py = rx + 150, ry - 60
+            d.line([(rx, ry), (px, py), (rx + 300, py)], fill=ROUTE, width=8)
+            d.line([(rx, ry), (rx + 70, ry - 8), (px, py)], fill=PICK, width=6, joint='curve')
+            dot(d, px, py, 11, PICK)
+            d.text((px, py - 30), 'look-ahead point', font=SMALL, fill=INK, anchor='mm')
+        if name == 'MPPI':
+            for k in range(26):
+                arc(d, rx, ry, 0.0055 * math.sin(k * 2.4), 150 + 7 * (k % 9), TRY, 2)
+            arc(d, rx, ry, 0.001, 260, PICK, 6)
+            dot(d, x + 310, y + 255, 28, OBSTACLE)
+        if name == 'Graceful':
+            points = [(rx + 3 * s, ry - 90 * (3 * (s / 100) ** 2 - 2 * (s / 100) ** 3)) for s in range(101)]
+            d.line(points, fill=PICK, width=6, joint='curve')
+            dot(d, rx + 300, ry - 90, 11, PICK)
+            d.text((rx + 300, ry - 120), 'target', font=SMALL, fill=INK, anchor='mm')
+        if name == 'StopWait':
+            d.rectangle([rx - 20, ry - 45, rx + 260, ry + 45], outline=OBSTACLE, width=3)
+            d.text((rx + 120, ry + 70), 'watched box: stop', font=SMALL, fill=INK, anchor='mm')
+        if name == 'VFH+':
+            cx = x + 235
+            for k in range(24):
+                a = 2 * math.pi * k / 24
+                blocked = k in (0, 1, 2, 22, 23)
+                length = 55 if blocked else 120
+                d.line([(cx, ry), (cx + length * math.cos(a), ry - length * math.sin(a))],
+                       fill=OBSTACLE if blocked else TRY, width=3)
+            a = 2 * math.pi * 3 / 24
+            p.arrow([(cx, ry), (cx + 130 * math.cos(a), ry - 130 * math.sin(a))])
+            dot(d, cx + 90, ry, 28, OBSTACLE)
+            rx = cx
+        if name == 'APF':
+            dot(d, x + 190, y + 250, 30, OBSTACLE)
+            p.arrow([(rx, ry), (rx + 130, ry)], 'pull', (rx + 160, ry - 22))
+            p.arrow([(rx, ry), (rx - 10, ry - 90)], 'push', (rx - 5, ry - 110))
+            d.line([(rx, ry), (rx + 120, ry - 90)], fill=PICK, width=6)
+        if name == 'AdaptiveHybrid':
+            for k, (mode, text) in enumerate((('RPP', 'follow'), ('WAIT', 'stop'), ('VO', 'dodge'), ('MPPI', 'unstick'))):
+                p.box(x + 25 + 215 * (k % 2), y + 80 + 105 * (k // 2), 205, 85, mode, [text])
+            continue
+        dot(d, rx, ry, 16, PICK)
+    p.save('controllers_ideas.png')
+
+
+def hybrid_modes():
+    p = Page('AdaptiveHybrid: which behaviour drives', 1400, 800)
+    p.box(470, 300, 460, 150, 'RPP (default)', ['follow the route'])
+    p.box(40, 100, 420, 150, 'VO', ['dodge, may reverse', 'held for 1.0 s'])
+    p.box(940, 100, 420, 150, 'WAIT', ['stop', 'held for 0.3 s'])
+    p.box(470, 620, 460, 130, 'MPPI', ['get unstuck', 'held for 2.5 s'])
+    p.arrow([(520, 300), (320, 250)], 'mover faster than 0.8 m/s,\nor on a collision course', (290, 320))
+    p.arrow([(880, 300), (1080, 250)], 'slow mover will\ncross just ahead', (1110, 320))
+    p.arrow([(940, 140), (460, 140)], 'VO overrides WAIT', (700, 115))
+    p.arrow([(700, 450), (700, 620)], 'barely moving for\n2 control steps', (700, 535))
+    p.arrow([(470, 660), (240, 660), (240, 440), (470, 440)], '', None)
+    p.draw.text((250, 560), 'when the hold time ends,\nback to RPP', font=SMALL, fill=INK)
+    p.save('controllers_hybrid.png')
+
+
 if __name__ == '__main__':
-    for draw in (overview, startup, simulators, driving, measuring):
+    for draw in (overview, startup, simulators, driving, measuring, ideas, hybrid_modes):
         draw()
-    print('wrote docs/code_*.png')
+    print('wrote docs/images/code_*.png and controllers_*.png')

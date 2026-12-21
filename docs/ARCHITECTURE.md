@@ -5,7 +5,7 @@ the difference. To install and run it, see the [README](../README.md).
 
 ## The whole system
 
-![How the system works: map file, simulator, costmap, planner, controller, safety check, and back to the simulator](system_flow.png)
+![How the system works: map file, simulator, costmap, planner, controller, safety check, and back to the simulator](images/system_flow.png)
 
 In words:
 
@@ -21,7 +21,7 @@ still fail if the controller cuts a corner, which is what this project studies.
 
 ## The benchmark
 
-![The benchmark: pick, start, drive, measure, save, repeat](benchmark_flow.png)
+![The benchmark: pick, start, drive, measure, save, repeat](images/benchmark_flow.png)
 
 Every run starts fresh, so one run cannot affect the next. A run that could not start (for example Unity did not open)
 writes no row, so setup problems are never counted against an algorithm.
@@ -49,6 +49,10 @@ Coordinates are ROS ones: x forward, y left, the robot starts at (0, 0). In Unit
 `nav2_params.yaml` holds the settings of all eight algorithms. At launch, `nav_config.py` copies your two choices into
 the slots Nav2 uses by default (`GridBased` for the planner, `FollowPath` for the controller). Nothing else changes
 between runs, so any difference in the results comes from the algorithms.
+
+With `controller:=AdaptiveHybrid`, `VO_TTC`, `StopWait`, `VFH` or `APF`, a teammate's controller drives instead: the node
+in `team_controllers/` reads `/plan`, `/scan` and `/odom` (no map, no simulator position) and sends the commands, and the Nav2 controller's are ignored
+([CONTROLLERS.md](CONTROLLERS.md)).
 
 ## How Python and Unity stay alike
 

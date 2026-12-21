@@ -1,6 +1,7 @@
 # Code guide: every file and how they connect
 
-Five diagrams, each followed by the files in it. For the short overview see [ARCHITECTURE.md](ARCHITECTURE.md); to
+Five diagrams, each followed by the files in it. For folders see [FOLDERS.md](FOLDERS.md), for the short overview
+[ARCHITECTURE.md](ARCHITECTURE.md); to
 change the code see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 Short names used below: **bringup** = `ros2_ws/src/terrain_nav_bringup/`, **Unity** = `unity_project/Assets/`.
@@ -12,18 +13,18 @@ Contents: [Folders](#1-folders) · [Starting a run](#2-starting-a-run) · [Simul
 
 ## 1. Folders
 
-![The folders and how they connect](code_1_folders.png)
+![The folders and how they connect](images/code_1_folders.png)
 
 Only three things hold our own logic: `terrain_nav_bringup/` (Python), `unity_project/` (C#) and `tools/` (Python).
 `terrain_navigation/` is a settings file. Nav2 and the Unity bridge are other people's code.
 
 ## 2. Starting a run
 
-![What happens when a run starts](code_2_startup.png)
+![What happens when a run starts](images/code_2_startup.png)
 
 | File | What it does | Uses | Used by |
 |---|---|---|---|
-| `bringup/launch/bringup.launch.py` | Reads the arguments (`scenario`, `sim`, `planner`, `controller`, `rviz`, `nav`, `adaptive`, `set`) and starts the simulator, map server, Nav2 servers and RViz. Uses ROS domain 44, this computer only. `SERVERS` lists the Nav2 programs. | `nav_config.py`, `scenario.py`, both settings files | you, `sims.py` |
+| `bringup/launch/bringup.launch.py` | Reads the arguments (`scenario`, `sim`, `planner`, `controller`, `rviz`, `nav`, `adaptive`, `auto_goal`, `set`) and starts the simulator, map server, Nav2 servers and RViz. Uses ROS domain 44, this computer only. `SERVERS` lists the Nav2 programs. | `nav_config.py`, `scenario.py`, both settings files | you, `sims.py` |
 | `bringup/terrain_nav_bringup/nav_config.py` | `merged()` applies `set:=` to `nav.yaml`. `nav2_params()` writes a temporary settings file, giving every controller the same speeds and tolerances. `default_algorithms()` puts your planner and controller in Nav2's default slots. `PLUGINS` maps the names you type to Nav2's. | `nav.yaml`, `nav2_params.yaml` | launch, `benchmark.py` |
 | `bringup/config/nav.yaml` | Settings shared by all algorithms: speed, robot size, safety margin, goal tolerance. | | `nav_config.py` |
 | `ros2_ws/src/terrain_navigation/config/nav2_params.yaml` | Every Nav2 setting: 4 planners, 4 controllers, both costmaps, recoveries, smoother, safety check. Speeds here are replaced at launch. | | `nav_config.py` |
@@ -33,7 +34,7 @@ combines them.
 
 ## 3. The two simulators
 
-![The Python and Unity simulators](code_3_simulators.png)
+![The Python and Unity simulators](images/code_3_simulators.png)
 
 Either one answers the same question: given a drive command, where is the robot now and what does its lidar see? Nav2
 cannot tell which one it is talking to.
@@ -42,8 +43,8 @@ cannot tell which one it is talking to.
 
 | File | What it does |
 |---|---|
-| `bringup/terrain_nav_bringup/scenario.py` | All the geometry. `load()` reads a map file; `raycast()` computes the lidar; `clearance()` gives the gap between robot and obstacles; `mover_position()` moves obstacles; `write_map()` makes the Nav2 map (fixed obstacles only). The robot's size and lidar are constants at the top. |
-| `bringup/terrain_nav_bringup/sim.py` | The simulator node. `on_cmd()` receives `/cmd_vel`; `step()` moves the robot and stops it at obstacles; `publish()` sends `/clock` (50 Hz), `/odom` and `/tf` (20 Hz), `/scan` (10 Hz). |
+| `bringup/terrain_nav_bringup/scenario.py` | All the geometry. `load()` reads a map file; `raycast()` computes the lidar; `clearance()` gives the gap between robot and obstacles; `mover_position()` moves obstacles; `looped()` says whether a path circled or doubled back; `write_map()` makes the Nav2 map (fixed obstacles only). The robot's size and lidar are constants at the top. |
+| `ros2_ws/src/python_sim/python_sim/sim.py` | The simulator node. `on_cmd()` receives `/cmd_vel`; `step()` moves the robot and stops it at obstacles; `publish()` sends `/clock` (50 Hz), `/odom` and `/tf` (20 Hz), `/scan` and the obstacle markers `/world` for RViz (10 Hz). |
 
 ### Unity
 
@@ -70,7 +71,7 @@ by **Choose Map...**), else `normal`.
 
 ## 4. The driving loop
 
-![The driving loop](code_4_driving.png)
+![The driving loop](images/code_4_driving.png)
 
 1. A goal arrives. `bt_navigator` asks the planner for a route, and asks again every second.
 2. It gives the route to the controller, which sends a speed command about 10 times a second.
@@ -83,7 +84,15 @@ standard behaviour tree. The launch also starts Nav2's path `smoother_server`, w
 
 | File | What it does |
 |---|---|
+| `bringup/terrain_nav_bringup/auto_goal.py` | Optional (`auto_goal:=true`). Waits for the lidar and Nav2, then sends the map's `goal` once. |
 | `bringup/terrain_nav_bringup/adaptive.py` | Optional (`adaptive:=true`). Reads `/scan`; `radius_for()` picks the safety margin and sends it to the local costmap. |
+| `team_controllers/team_controllers/node.py` | Optional (`controller:=` one of the five below). Reads `/plan`, `/scan`, `/odom`; drives instead of Nav2's controller. |
+| `team_controllers/team_controllers/common.py`, `tracker.py` | What they share: route point, the room around the robot; the lidar tracker of moving obstacles. |
+| `team_controllers/team_controllers/scan_walls.py` | Walls and moving points from the lidar alone (points that stay in place are walls); replaces a map. |
+| `team_controllers/team_controllers/pure_pursuit.py` | The floor baseline: RPP steering that never slows for anything. |
+| `team_controllers/team_controllers/rpp.py`, `vo_ttc.py`, `mppi.py` | Follow the route; dodge; random-sampling search. |
+| `team_controllers/team_controllers/stop_wait.py`, `vfh.py`, `apf.py` | Stop for movers; pick a free direction; potential field. |
+| `team_controllers/team_controllers/adaptive_hybrid.py` | Switches between follow, wait, dodge and unstick. [CONTROLLERS.md](CONTROLLERS.md) explains all. |
 
 ## Where the algorithms are applied
 
@@ -100,7 +109,8 @@ For `planner:=Smac2D controller:=RPP`:
 | 4. Your pair is made active | `nav_config.py`, `default_algorithms()` | It is copied into the default slots, `GridBased` and `FollowPath` |
 | 5. It runs | Nav2's `planner_server` and `controller_server` | The route is planned every second; speed is computed 10 times a second |
 
-**The one algorithm of our own** is the adaptive safety distance in
+**Not everything that drives is Nav2's.** The controllers in `team_controllers/` are a teammate's methods
+([CONTROLLERS.md](CONTROLLERS.md)). Our own is the adaptive safety distance in
 [`adaptive.py`](../ros2_ws/src/terrain_nav_bringup/terrain_nav_bringup/adaptive.py). `radius_for()` is the rule, and `on_scan()` sends the result to
 the local costmap. It runs only with `adaptive:=true` or `--adaptive`. It changes how much room the controller keeps,
 not how the controller or planner calculates.
@@ -144,19 +154,30 @@ Editing that copy changes nothing here. To change an algorithm, see
 
 ## 5. Measuring and checking
 
-![Measuring and checking](code_5_measuring.png)
+![Measuring and checking](images/code_5_measuring.png)
 
 | File | What it does | Uses |
 |---|---|---|
-| `tools/benchmark.py` | For each planner, controller, map and trial: start a fresh run, send the goal, follow `/odom`, write one CSV row. `Score` adds up path length, smallest gap and collisions. | `sims.py`, `scenario.py`, `nav_config.py` |
+| `tools/benchmark.py` | For each planner, controller, map and trial: start a fresh run, send the goal, follow `/odom`, write one CSV row (`--shard 2/4` does one part, so several can run at once). A trip also ends when the robot stands still for 20 s. `Score` adds up path length, smallest gap and collisions. | `sims.py`, `scenario.py`, `nav_config.py` |
 | `tools/sims.py` | `Running` starts the launch (and Unity) and stops all of it afterwards. | `bringup.launch.py`, `PlayScene.cs` |
+| `tools/run_shards.sh` | Runs `benchmark.py` in N parts at once (own ROS domain and files each, started 15 s apart). | `terrain_nav_bringup/` |
+| `tools/power.py` | Prints how many paired trips are needed to find a difference of a given size. | none |
+| `tools/test_report.py` | Checks the paired table's counts and p-values (`PYTHONPATH=tools:$PYTHONPATH python3 -m pytest tools/test_report.py`). | `tools/make_report.py` |
+| `docs/ANALYSIS_PLAN.md` | What is measured, how the pairs are compared, how many trips, which seeds are for what. | none |
+| `tools/check_against_teammate.py` | Runs the teammate's code (in `others/`) and `team_controllers/` on the same situations and compares. | `others/` |
+| `tools/plan_routes.py` | Asks all four planners for a route on each map without driving, and takes a picture of each map in Unity. | `sims.py`, `scenario.py` |
+| `tools/make_report.py` | Turns a study folder (`runs*.csv`, `paths/`, ...) into charts, tables, the shortlist and `report.pdf`. | a study folder |
 | `tools/report.py` | Turns CSV files into Markdown tables. | the CSV files |
 | `tools/check_parity.py` | Sends the same drive commands to both simulators, without Nav2, and compares lidar and path. | `sims.py` |
 | `tools/run_tests.sh` | Builds, then runs the ROS tests and the Unity tests. | the tests |
-| `tools/draw_code_maps.py` | Draws the five diagrams on this page. Edit it when the code changes. | |
+| `tools/draw_code_maps.py` | Draws the diagrams of this page and of `CONTROLLERS.md`. Edit it when the code changes. | |
 | `bringup/test/test_scenario.py` | Lidar, clearance, movers, and that every map's goal is reachable. | `scenario.py` |
 | `bringup/test/test_nav_config.py` | Settings reach the chosen algorithm; typos are refused. | `nav_config.py` |
+| `ros2_ws/src/python_sim/test/test_sim.py` | RViz gets every obstacle and the goal. | `sim.py` |
+| `bringup/test/test_auto_goal.py` | The goal is taken from the map file. | `auto_goal.py` |
 | `bringup/test/test_adaptive.py` | The safety margin rule. | `adaptive.py` |
+| `team_controllers/test/test_controllers.py` | The mode choice, the tracker, and that each controller heads for the goal. | `team_controllers/` |
+| `team_controllers/test/test_scan_walls.py` | A wall stays fixed and a crossing circle (0.15 and 0.5 m/s) is found moving. | `team_controllers/` |
 | `Unity/Tests/EditMode/CoreTests.cs` | Time and coordinate conversion, and that Unity can read every map file. | |
 | `Unity/Tests/EditMode/TerrainNav.Tests.asmdef` | Setup for the Unity tests. | |
 
@@ -164,16 +185,16 @@ Editing that copy changes nothing here. To change an algorithm, see
 
 | File | What it is |
 |---|---|
-| `bringup/scenarios/*.json` | The maps: `thin`, `normal`, `dense`, `wall`, `pole`, `gap`, `cluster`, `moving`, `course` |
+| `bringup/scenarios/*.json` | The maps: `thin`, `normal`, `dense`, `wall`, `pole`, `gap`, `cluster`, `moving`, `course`, and the 8 levels `arena_p1_open` to `arena_p8_gauntlet` |
 | `bringup/rviz/nav.rviz` | What RViz shows |
-| `bringup/setup.py` | Which files get installed, and the commands `sim` and `adaptive` |
-| `bringup/setup.cfg`, `package.xml`, `resource/` | Standard ROS package files; the same in `terrain_navigation/` |
+| `bringup/setup.py` | Which files get installed, and the commands `adaptive` and `auto_goal` |
+| `bringup/setup.cfg`, `package.xml`, `resource/` | Standard ROS package files; the same in `terrain_navigation/`, `python_sim/` and `team_controllers/` |
 | `bringup/terrain_nav_bringup/__init__.py` | Empty; makes the folder a Python package |
 | `ros2_ws/src/terrain_navigation/setup.py` | Installs `nav2_params.yaml` |
 | `unity_project/Packages/manifest.json` | The Unity packages used |
 | `Unity/Settings/`, `DefaultVolumeProfile.asset`, `UniversalRenderPipelineGlobalSettings.asset` | Unity graphics settings |
-| `Unity/turtlebot3/`, `Materials/`, `Prefabs/Marker.prefab`, `Resources/` | Robot model, colours and the ROS connection settings |
-| `README.md`, `docs/` | Setup, team tasks, these guides, credits |
+| `Unity/turtlebot3/`, `Materials/`, `Resources/` | Robot model, colours and the ROS connection settings |
+| `README.md`, `docs/` | Setup, team tasks, these guides, credits; pictures in `docs/images/` |
 | `CLAUDE.md` | Rules for the AI assistant |
 | `.gitignore`, `.gitmodules` | What git skips; where the bridge comes from |
 

@@ -13,9 +13,11 @@ import math
 import os
 
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import dijkstra
 
 LIDAR_X = -0.064                      # lidar behind the wheel axle, as on the Unity robot
-RANGE_MIN, RANGE_MAX = 0.12, 10.0
+RANGE_MIN, RANGE_MAX = 0.12, 3.5      # TurtleBot3 LDS-01
 BEAMS = np.linspace(0.0, math.radians(359.0), 360)   # as set on the Unity robot prefab
 MOVE_THRESHOLD = 0.05                 # m the robot travels before movers start
 FRONT, REAR, HALF_WIDTH = 0.069, 0.197, 0.153   # robot body around the axle
@@ -50,12 +52,29 @@ def load(path):
     return s
 
 
+def looped(points, travel=2.0, near=0.3):
+    """True when the path comes back within `near` m of a place it left at least `travel` m of driving earlier."""
+    p = np.asarray(points, float)
+    keep = [0]
+    for i in range(1, len(p)):       # drop standing-still samples, so that waiting does not count as driving
+        if np.hypot(*(p[i] - p[keep[-1]])) >= 0.05:
+            keep.append(i)
+    p = p[keep]
+    along = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+    for i in range(len(p)):
+        later = np.where(along - along[i] >= travel)[0]
+        if len(later) and (np.hypot(*(p[later] - p[i]).T) < near).any():
+            return True
+    return False
+
+
 def mover_position(m, t):
+    """Where a mover is t seconds after it starts; "t0" (s) makes it start further along its track."""
     dx, dy = m['x1'] - m['x0'], m['y1'] - m['y0']
     length = math.hypot(dx, dy)
     if length == 0:
         return m['x0'], m['y0']
-    d = (max(t, 0.0) * m['speed']) % (2 * length)
+    d = ((max(t, 0.0) + m.get('t0', 0.0)) * m['speed']) % (2 * length)
     f = (d if d <= length else 2 * length - d) / length
     return m['x0'] + f * dx, m['y0'] + f * dy
 
@@ -134,3 +153,72 @@ def write_map(s, directory, resolution=0.05):
         f.write(f'image: map.pgm\nmode: trinary\nresolution: {resolution}\norigin: [{ox}, {oy}, 0.0]\n'
                 'negate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.196\n')
     return out
+
+
+HALF_WIDTH = 0.135       # m, the robot is 0.27 m wide
+ROBOT_R = 0.17           # m, radius used when judging whether a mover can be passed
+
+
+def shortest_route(world, cell=0.05):
+    """(length, points) of the shortest route from the start (0, 0) to the goal for the robot's width,
+    ignoring moving obstacles (8-connected grid)."""
+    b, goal = world['bounds'], world['goal']
+    xs = np.arange(b['x_min'] + cell / 2, b['x_max'], cell)
+    ys = np.arange(b['y_min'] + cell / 2, b['y_max'], cell)
+    px, py = np.meshgrid(xs, ys)
+    free = distance_to_obstacles(dict(world, movers=[]), 0.0, px, py) > HALF_WIDTH
+    index = np.arange(free.size).reshape(free.shape)
+    rows, cols, costs = [], [], []
+    for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
+        h, w = free.shape
+        a = (slice(0, h - dy), slice(max(0, -dx), w - max(0, dx)))
+        c = (slice(dy, h), slice(max(0, dx), w - max(0, -dx)))
+        ok = free[a] & free[c]
+        rows.append(index[a][ok]), cols.append(index[c][ok])
+        costs.append(np.full(ok.sum(), cell * math.hypot(dx, dy)))
+    graph = coo_matrix((np.concatenate(costs), (np.concatenate(rows), np.concatenate(cols))), (free.size, free.size))
+
+    def node(x, y):
+        return index[np.abs(ys - y).argmin(), np.abs(xs - x).argmin()]
+
+    dist, before = dijkstra(graph.tocsr(), directed=False, indices=node(0.0, 0.0), return_predecessors=True)
+    end = node(goal['x'], goal['y'])
+    if not np.isfinite(dist[end]):
+        return math.inf, []
+    cells = [end]
+    while cells[-1] != node(0.0, 0.0):
+        cells.append(before[cells[-1]])
+    return float(dist[end]), [(float(xs[c % free.shape[1]]), float(ys[c // free.shape[1]])) for c in cells[::-1]]
+
+
+def solvable(world, speed=0.5, margin=0.10, seconds=80.0, cell=0.1):
+    """Can a robot get from the start to the goal without touching a mover, if it may wait anywhere?
+
+    Steps through time on a grid: each step the robot stays or moves one cell (up, down, left, right: `cell / speed`
+    seconds), and may only stand where no wall is closer than its half width and no mover closer than its radius +
+    margin. shortcut: no diagonal moves and no turning, so it is a little slower than the robot; a trip it calls
+    solvable certainly has a way through, one it calls unsolvable may have a tight one."""
+    b, goal = world['bounds'], world['goal']
+    xs = np.arange(b['x_min'] + cell / 2, b['x_max'], cell)
+    ys = np.arange(b['y_min'] + cell / 2, b['y_max'], cell)
+    px, py = np.meshgrid(xs, ys)
+    free_static = distance_to_obstacles(dict(world, movers=[]), 0.0, px, py) > HALF_WIDTH
+    at = lambda x, y: (int(np.abs(ys - y).argmin()), int(np.abs(xs - x).argmin()))
+    here = np.zeros_like(free_static)
+    here[at(0.05, 0.0)] = True                               # the movers start once the robot has moved 0.05 m
+    end = at(goal['x'], goal['y'])
+    dt = cell / speed
+    for k in range(int(seconds / dt)):
+        free = free_static.copy()
+        for m in world['movers']:
+            cx, cy = mover_position(m, k * dt)
+            free &= np.hypot(px - cx, py - cy) >= m['r'] + ROBOT_R + margin
+        moved = here.copy()
+        moved[1:] |= here[:-1]
+        moved[:-1] |= here[1:]
+        moved[:, 1:] |= here[:, :-1]
+        moved[:, :-1] |= here[:, 1:]
+        here = moved & free
+        if here[end]:
+            return True
+    return False

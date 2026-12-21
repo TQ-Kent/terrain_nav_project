@@ -9,11 +9,9 @@
 
   <depend>rclpy</depend>
   <depend>rcl_interfaces</depend>
-  <depend>geometry_msgs</depend>
-  <depend>nav_msgs</depend>
   <depend>sensor_msgs</depend>
-  <depend>rosgraph_msgs</depend>
-  <depend>tf2_ros_py</depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <!-- also starts python_sim and team_controllers: not listed, because they depend on this package -->
   <depend>nav2_bringup</depend>
   <depend>nav2_common</depend>
   <depend>nav2_msgs</depend>

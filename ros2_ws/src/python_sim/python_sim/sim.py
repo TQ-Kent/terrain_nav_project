@@ -14,11 +14,32 @@ from rclpy.node import Node
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import LaserScan
 from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
+from visualization_msgs.msg import Marker, MarkerArray
 
 from terrain_nav_bringup import scenario
 
 STEP = 0.02
 MAX_LINEAR, MAX_ANGULAR, CMD_TIMEOUT = 1.0, 2.0, 0.5    # AGVController on the Unity robot
+
+
+def world_markers(world, t):
+    """The true obstacles and the goal, for RViz. Red = not in the planner's map, orange = moving."""
+    shapes = [(Marker.CUBE, b['x'], b['y'], b['w'], b['h'], 0.5, (0.6, 0.6, 0.6)) for b in world['boxes']]
+    for circles, color in ((world['circles'], (0.6, 0.6, 0.6)), (world['unmapped'], (0.9, 0.1, 0.1)),
+                           ([dict(m, x=xy[0], y=xy[1]) for m in world['movers']
+                             for xy in [scenario.mover_position(m, t)]], (1.0, 0.5, 0.0))):
+        shapes += [(Marker.CYLINDER, c['x'], c['y'], 2 * c['r'], 2 * c['r'], 0.5, color) for c in circles]
+    shapes.append((Marker.CYLINDER, world['goal']['x'], world['goal']['y'], 0.5, 0.5, 0.01, (0.1, 0.8, 0.2)))
+    out = MarkerArray()
+    for i, (kind, x, y, sx, sy, sz, color) in enumerate(shapes):
+        m = Marker(id=i, type=kind)
+        m.header.frame_id = 'map'
+        m.pose.position.x, m.pose.position.y, m.pose.position.z = float(x), float(y), sz / 2
+        m.scale.x, m.scale.y, m.scale.z = float(sx), float(sy), sz
+        m.color.r, m.color.g, m.color.b = color
+        m.color.a = 1.0
+        out.markers.append(m)
+    return out
 
 
 class Sim(Node):
@@ -45,6 +66,7 @@ class Sim(Node):
         self.clock_pub = self.create_publisher(Clock, '/clock', 10)
         self.scan_pub = self.create_publisher(LaserScan, '/scan', 10)
         self.odom_pub = self.create_publisher(Odometry, '/odom', 10)
+        self.world_pub = self.create_publisher(MarkerArray, '/world', 10)
         self.create_subscription(Twist, '/cmd_vel', self.on_cmd, 10)
         self.tf = TransformBroadcaster(self)
         self.static_tf = StaticTransformBroadcaster(self)
@@ -124,6 +146,7 @@ class Sim(Node):
             msg.scan_time, msg.range_min, msg.range_max = 0.1, scenario.RANGE_MIN, scenario.RANGE_MAX
             msg.ranges = scenario.raycast(self.world, self.mover_time(), self.x, self.y, self.yaw).tolist()
             self.scan_pub.publish(msg)
+            self.world_pub.publish(world_markers(self.world, self.mover_time()))
 
 
 def main(args=None):

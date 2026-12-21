@@ -1,0 +1,18 @@
+{
+  "about": "arena level 6: slow movers (0.35 to 0.40 m/s) and a 2.5 m corridor. Shortened for the real TurtleBot speed: x positions and wall lengths x 0.6, gaps and sizes unchanged, mover speeds set so that the fastest equals the robot (0.5 m/s)",
+  "bounds": {"x_min": -1.302, "x_max": 11.178, "y_min": -6.4, "y_max": 6.4},
+  "goal": {"x": 9.858, "y": 0.0},
+  "boxes": [
+    {"x": 4.938, "y": -6.2, "w": 12.48, "h": 0.4},
+    {"x": 4.938, "y": 6.2, "w": 12.48, "h": 0.4},
+    {"x": -1.182, "y": 0.0, "w": 0.4, "h": 12.0},
+    {"x": 11.058, "y": 0.0, "w": 0.4, "h": 12.0},
+    {"x": 7.338, "y": 1.46, "w": 3.84, "h": 0.4},
+    {"x": 7.338, "y": -1.46, "w": 3.84, "h": 0.4}
+  ],
+  "movers": [
+    {"r": 0.3, "x0": 2.412, "y0": -2.03, "x1": 2.412, "y1": 2.92, "speed": 0.12},
+    {"r": 0.3, "x0": 4.008, "y0": 2.56, "x1": 5.07, "y1": -2.92, "speed": 0.15},
+    {"r": 0.3, "x0": 8.826, "y0": 0.0, "x1": 5.226, "y1": 0.0, "speed": 0.12}
+  ]
+}

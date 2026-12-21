@@ -35,7 +35,11 @@ def _setup(context):
     config = os.path.join(share, 'config', 'nav.yaml')
     cfg = nav_config.merged(config, arg('set'))
     planner = nav_config.plugin_name('planner', arg('planner'))
-    controller = nav_config.plugin_name('controller', arg('controller'))
+    # a team controller is our own node; Nav2 still runs RPP beside it (goal check, replanning) with its output unused
+    team = arg('controller') in nav_config.TEAM_CONTROLLERS
+    controller = nav_config.plugin_name('controller', 'RPP' if team else arg('controller'))
+    if team:
+        cfg['algorithm'].setdefault('RPP', {})['use_collision_detection'] = False   # or it aborts trips it is not driving
     scenario_file = scenario.path_of(arg('scenario'))
     map_yaml = scenario.write_map(scenario.load(scenario_file), tempfile.mkdtemp(prefix='scenario_map_'))
     base = os.path.join(get_package_share_directory('terrain_navigation'), 'config', 'nav2_params.yaml')
@@ -48,7 +52,7 @@ def _setup(context):
         actions = [Node(package='ros_tcp_endpoint', executable='default_server_endpoint', output='screen',
                         parameters=[{'ROS_IP': '0.0.0.0', 'ROS_PORT': 10000}])]
     elif arg('sim') == 'python':
-        actions = [Node(package='terrain_nav_bringup', executable='sim', output='screen',
+        actions = [Node(package='python_sim', executable='sim', output='screen',
                         parameters=[{'scenario': scenario_file}])]
     else:
         raise RuntimeError(f"sim must be 'python' or 'unity', not '{arg('sim')}'")
@@ -65,14 +69,25 @@ def _setup(context):
                  arguments=['--frame-id', 'map', '--child-frame-id', 'odom'], parameters=[sim_time]),
             SetParameter('use_sim_time', True),
         ]
-        actions += [Node(package=p, executable=e, name=e, output='screen', parameters=[configured], remappings=r)
-                    for p, e, r in SERVERS]
+        for package, name, remaps in SERVERS:
+            if team and name in ('controller_server', 'behavior_server'):
+                remaps = [('cmd_vel', 'cmd_vel_unused')]
+            actions.append(Node(package=package, executable=name, name=name, output='screen', parameters=[configured],
+                                remappings=remaps))
+        if team:
+            actions.append(Node(package='team_controllers', executable='controller', output='screen',
+                                parameters=[{'controller': arg('controller'),
+                                             'max_speed': float(cfg['speed']['max_linear']),
+                                             'max_turn': float(cfg['speed']['max_angular'])}, sim_time]))
         actions.append(Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
                             name='lifecycle_manager_navigation', output='screen',
                             parameters=[{'autostart': True, 'node_names': [e for _, e, _ in SERVERS]}]))
     if arg('adaptive') == 'true':
         actions.append(Node(package='terrain_nav_bringup', executable='adaptive', output='screen',
                             parameters=[sim_time]))
+    if arg('auto_goal') == 'true':
+        actions.append(Node(package='terrain_nav_bringup', executable='auto_goal', output='screen',
+                            parameters=[{'scenario': scenario_file}]))
     if arg('rviz') == 'true':
         actions.append(Node(package='rviz2', executable='rviz2', output='screen', parameters=[sim_time],
                             arguments=['-d', os.path.join(share, 'rviz', 'nav.rviz')]))
@@ -83,13 +98,15 @@ def generate_launch_description():
     args = [('scenario', 'normal', 'name in scenarios/ or path to a .json'),
             ('sim', 'python', 'python or unity'),
             ('planner', 'Smac2D', 'NavFn, Smac2D, SmacHybrid or ThetaStar'),
-            ('controller', 'RPP', 'DWB, RPP, MPPI or Graceful'),
+            ('controller', 'RPP', 'DWB, RPP, MPPI, Graceful, or one of ' + ', '.join(nav_config.TEAM_CONTROLLERS)),
             ('rviz', 'true', 'open RViz'),
             ('nav', 'true', 'false = simulator only'),
             ('adaptive', 'false', 'safety distance follows the free space (adaptive.py)'),
+            ('auto_goal', 'false', "drive to the map's own goal without a click"),
             ('set', '', 'comma-separated overrides of config/nav.yaml')]
     # one ROS domain, this computer only: other robots on the network cannot disturb a measurement
-    env = [SetEnvironmentVariable('ROS_DOMAIN_ID', '44'),
+    # (benchmark.py runs several simulators at once, each in its own domain: set ROS_DOMAIN_ID before it starts)
+    env = [SetEnvironmentVariable('ROS_DOMAIN_ID', os.environ.get('ROS_DOMAIN_ID', '44')),
            SetEnvironmentVariable('ROS_AUTOMATIC_DISCOVERY_RANGE', 'LOCALHOST'),
            SetEnvironmentVariable('ROS_LOCALHOST_ONLY', '0')]
     declared = [DeclareLaunchArgument(n, default_value=d, description=h) for n, d, h in args]

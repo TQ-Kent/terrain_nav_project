@@ -32,7 +32,7 @@ name starts with `arena_` is run by the benchmark only when you name it with `--
 4. **Watch** it in RViz: `ros2 launch terrain_nav_bringup bringup.launch.py scenario:=dense`, then add your setting.
 5. **Score** it with the same planners, controllers, maps and trial count, into another file.
 6. **Compare:** `python3 tools/report.py results/before.csv results/after.csv`
-7. **Confirm** a promising result in Unity with `--sim unity`.
+7. **Confirm** a promising result in [Unity](#testing-in-unity).
 8. **Test:** `tools/run_tests.sh` (Unity editor closed), then open a pull request.
 
 Use one trial only to check that something runs. Runs differ from one another, so use 10 before you claim a change helps.
@@ -59,6 +59,45 @@ The launch takes the same thing as `set:=...`. To change a setting for good, edi
 `ros2_ws/src/terrain_nav_bringup/config/nav.yaml` if all algorithms share it, or
 `ros2_ws/src/terrain_navigation/config/nav2_params.yaml` if it belongs to one algorithm.
 
+### Run several simulators at once
+
+The Python simulator is light, so several runs fit on one computer. One command starts N parts, each with its own ROS
+domain, 15 s apart (Nav2 starting in all parts at the same moment is the likeliest cause of a trip that does not start), and
+waits for them. They write `runs_1.csv`, `runs_2.csv` ... and `log_1.txt` ... into one folder, and `make_report.py` reads them all:
+
+```bash
+tools/run_shards.sh 3 results/my_study --planner NavFn Smac2D --controller VO_TTC RPP --trials 30
+```
+
+Ctrl-C stops the parts it started and nothing else; run the same line again to continue. A trip that could not be run is
+tried 3 times, with a pause, and then once more in a second pass, so none should be missing at the end: `rows:` at the end of
+the output should equal the number you planned. The launch log of every failed attempt is kept in `<folder>/failed/`.
+
+**Check the load.** The Python simulator keeps time with the wall clock, so a busy machine could change the results. Run the
+same 20 trips (`--trials 10`, two maps, one controller) once with 1 part and once with 3 into two folders, then compare
+`reached`, `collisions` and `time_s` row by row. Use a number of parts only if at least 19 of 20 trips agree on clean or not
+and the mean time differs by under 0.5 s. 3 parts passed this check (see `results/load_check/`).
+
+Do not do this with Unity: one editor runs one simulation. Do not run anything heavy beside it either: Nav2 then answers
+too slowly and trips fail to start.
+
+### How a trip is drawn
+
+The trial number is the seed. For one map and seed every planner and controller meets the same trip: each mover starts at
+its own point on its track, with its speed multiplied by 0.85 to 1.15 (never above 0.5 m/s), and the goal moves up to
+0.3 m sideways (`trial_world` in `benchmark.py`; the copy of the map is in `<folder>/maps/trip<seed>/`). A draw with no way
+through for a robot that may wait is replaced (`scenario.solvable`), and `solvable` is written to `runs.csv` next to `seed` and
+`wall_s`. The robot's own start pose is fixed. The report's paired table compares controllers on these shared trips.
+`python3 tools/power.py` says how many trips are enough; the plan is in [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md).
+
+### Speed
+
+`speed.max_linear` is 0.5 m/s and `max_angular` 1.5 rad/s, the old baseline: faster than a real TurtleBot3 Waffle Pi
+(0.26 m/s, 1.82 rad/s, [ROBOTIS e-manual](https://emanual.robotis.com/docs/en/platform/turtlebot3/features/)), chosen
+so a trip is short. The lidar range is 3.5 m, like its LDS-01. Every algorithm gets the same limits. The fastest mover on any map goes
+as fast as the robot (0.5 m/s); the slow ones 0.12 to 0.2 m/s. If you change the robot's speed, scale the mover speeds in the maps
+by the same factor. A 0.26 m/s run is possible with `--set speed.max_linear=0.26`, but then the movers are about 2x too fast for it.
+
 ## A node beside Nav2
 
 A node reads what the robot senses and changes how Nav2 behaves. The example is
@@ -78,6 +117,21 @@ python3 tools/benchmark.py --planner Smac2D --controller RPP --scenario gap dens
 
 While it runs, the launch output shows each new radius. With `--adaptive`, the node replaces any
 `costmap.inflation_radius` you set for the local costmap.
+
+### A controller written as a Python node: team_controllers
+
+`ros2_ws/src/team_controllers/` shows the other way to add a controller, without C++ ([how they decide](CONTROLLERS.md)).
+With `controller:=VO_TTC` (or `AdaptiveHybrid`, `StopWait`, `VFH`, `APF`, and the floor baseline `PurePursuit`), Nav2 still plans and decides when the goal is
+reached, but its controller's commands are sent nowhere and our node drives. The velocity smoother and collision monitor
+stay in place. Nav2's recovery moves (spin, back up) have no effect. The node sees the world only through the lidar and `/odom` (`scan_walls.py`: points that stay in place are walls, the rest are tracked as moving obstacles); it uses no map and no simulator position.
+
+```bash
+python3 tools/benchmark.py --planner Smac2D --controller VO_TTC --scenario moving --trials 4 --out results/vo.csv
+```
+
+To add one: write a class with `step(t, pose, vel, tracks, wps) -> (v, w)` in its own file (start from `stop_wait.py`),
+add it to `CONTROLLERS` in `node.py` and to `TEAM_CONTROLLERS` in `terrain_nav_bringup/nav_config.py`.
+The teammate's ones can be compared with their source by `python3 tools/check_against_teammate.py`.
 
 ### To add your own node, for example one that switches controllers
 
@@ -110,6 +164,79 @@ then register it as in [Another Nav2 algorithm](#another-nav2-algorithm). The
 
 Do this once the benchmark shows a weakness of the existing algorithms that settings and nodes cannot fix.
 
+## Testing in Unity
+
+You need Unity 6000.0.84f1; open the `unity_project/` folder with it. Build the ROS workspace first (top of this page).
+
+### Watch one run
+
+1. In a terminal: `ros2 launch terrain_nav_bringup bringup.launch.py sim:=unity scenario:=gap planner:=Smac2D controller:=RPP`
+2. In Unity: open `Assets/Scenes/Scenario.unity`.
+3. **TerrainNav > Choose Map...** and pick the same map (`gap.json`). If the two differ, Nav2 plans on one map while the
+   robot drives in another.
+4. Press **Play**, then in RViz click **2D Goal Pose** and click on the map. Or add `auto_goal:=true` to step 1, and the
+   robot drives to the map's own goal as soon as Play is on.
+
+The robot should drive in both windows. For another run, stop Play and the launch, then start both again.
+
+### Score runs
+
+```bash
+python3 tools/benchmark.py --sim unity --editor --planner Smac2D --controller RPP --scenario gap wall --trials 3 --out results/unity.csv
+```
+
+With `--editor` the benchmark starts and stops Play in your open editor and picks the map itself. It needs the `unity`
+command-line tool. Without `--editor`, close the editor first; the benchmark then starts Unity without a window.
+Stop any launch of your own before either one. **Choose Map...** shows the benchmark's last map afterwards.
+
+### Check that Unity matches the Python simulator
+
+Do this after changing the robot, the lidar or how maps are built:
+
+```bash
+python3 tools/check_parity.py --scenario wall --editor
+```
+
+It drives both with the same commands. Aim for a median lidar difference under 0.05 m and end positions within 0.10 m.
+
+### Unity code tests
+
+In the editor: **Window > General > Test Runner > EditMode > Run All**. From a terminal, with the editor closed,
+`tools/run_tests.sh` runs these and the ROS tests.
+
+### If something is wrong
+
+| What you see | Try |
+|---|---|
+| "port 10000 is in use" | Stop the other launch |
+| The robot does not move | Check that Play is on and the launch has `sim:=unity` |
+| The wrong obstacles appear | **Choose Map...**, then press Play again |
+| The benchmark exits early | Read `unity_project/Logs/launch.log`; without `--editor` also `unity.log` |
+
+## A study with charts and a report
+
+Put everything in one folder, then turn it into a PDF:
+
+```bash
+MAPS="moving course arena_p6_slow arena_p7_fast"
+python3 tools/benchmark.py --sim unity --editor --planner Smac2D --scenario $MAPS --trials 4 --out results/my_study/runs.csv
+python3 tools/plan_routes.py --scenario $MAPS --out results/my_study     # planner routes and a picture of each map
+python3 tools/make_report.py results/my_study
+```
+
+First write `results/my_study/findings.md` with your question and conclusions. It is plain text with `# title`,
+`## heading`, `- bullet` and `| table |` blocks (first row is the header); a line `[charts]`, `[maps]`, `[shortlist]` or `[paired]` puts the charts, map pictures or the shortlist table there.
+
+**Paths and loops:** every trip's path is saved in `paths/` and `make_report.py` draws all of them on each map
+(`charts/paths.png`). A trip that **looped** (its path came back within 0.3 m of a place it left 2 m of driving earlier:
+circling, or going back and forth) is drawn dashed, counted in the `Looped` column, is never *clean*, and is listed in
+`looped_runs.csv`. The rule is `looped()` in `scenario.py`.
+
+**Choosing the best pair:** the shortlist rule was fixed before the 0.8 m/s results. The most clean trips (arrived, no contact) lead; every
+controller whose 95 % range overlaps the leader's is tied with it; ties are ordered by time. Nav2's controllers and the
+teammate's are listed apart. A line `[paired]` in `findings.md` adds the same-trip comparison of every pair of controllers (see [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md)). Several tied controllers mean there is no clear winner yet: confirm the
+shortlist with more trips before building on one.
+
 ## Keeping comparisons fair
 
 - Change one thing at a time.
@@ -119,6 +246,9 @@ Do this once the benchmark shows a weakness of the existing algorithms that sett
 
 ## When a run fails
 
-- `NOT RUN` means the setup failed, not the algorithm. Read `unity_project/Logs/launch.log`.
+- `NOT RUN` means the setup failed, not the algorithm. Read the log kept in `<folder>/failed/`, or `unity_project/Logs/launch.log` for the last one. A trip where the robot never moved is also NOT RUN.
 - "has other columns": the CSV was made by an older version of the benchmark. Choose another `--out`.
 - `reached` is 0: watch the same map in RViz to see where the robot gets stuck.
+- A trip also ends as failed when the robot stays within 0.3 m of one spot for 20 s (`STUCK_TIME`, `STUCK_DIST` in
+  `tools/benchmark.py`), so a stuck robot does not wait for the 90 s limit. `time_s` is then the time it stopped.
+- Unity start-up: the collision monitor stays "invalid source" about 12 s after Nav2 says it is active, so the robot would stand still. `benchmark.py` waits 15 s in Unity (not needed in the Python simulator) after Nav2 is active and before it first asks for a plan: the teammate's controllers start driving as soon as a plan exists, so a wait after the plan would let them reach the goal before the trip starts. Unity time scale 2× was tried and failed (robot never moved), so trips run at 1×: about 35 s each.

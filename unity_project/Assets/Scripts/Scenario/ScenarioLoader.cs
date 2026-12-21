@@ -13,7 +13,7 @@ namespace TerrainNavigation.Scenarios
     {
         [Serializable] public class Box { public float x, y, w, h; }
         [Serializable] public class Circle { public float x, y, r; }
-        [Serializable] public class Mover { public float r, x0, y0, x1, y1, speed; }
+        [Serializable] public class Mover { public float r, x0, y0, x1, y1, speed, t0; }
         [Serializable] public class Point { public float x, y; }
         [Serializable] public class Bounds2D { public float x_min, x_max, y_min, y_max; }
         [Serializable]
@@ -51,7 +51,7 @@ namespace TerrainNavigation.Scenarios
             var b = new Vector2(m.x1, m.y1);
             var length = Vector2.Distance(a, b);
             if (length == 0f) return a;
-            var d = Mathf.Repeat(Mathf.Max(t, 0f) * m.speed, 2f * length);
+            var d = Mathf.Repeat((Mathf.Max(t, 0f) + m.t0) * m.speed, 2f * length);
             return Vector2.Lerp(a, b, (d <= length ? d : 2f * length - d) / length);
         }
 
@@ -82,7 +82,8 @@ namespace TerrainNavigation.Scenarios
             for (var i = 0; i < m_Movers.Length; i++)
             {
                 var m = m_Data.movers[i];
-                m_Movers[i] = Cylinder("Mover", m.x0, m.y0, m.r, moverMaterial).AddComponent<Rigidbody>();
+                var p = MoverPosition(m, 0f);
+                m_Movers[i] = Cylinder("Mover", p.x, p.y, m.r, moverMaterial).AddComponent<Rigidbody>();
                 m_Movers[i].isKinematic = true;
                 Track(m);
             }

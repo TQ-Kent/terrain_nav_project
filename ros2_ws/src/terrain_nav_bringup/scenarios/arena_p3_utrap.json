@@ -1,0 +1,16 @@
+{
+  "about": "arena level 3: U-shaped trap between start and goal. Shortened for the real TurtleBot speed: x positions and wall lengths x 0.6, gaps and sizes unchanged.",
+  "bounds": {"x_min": -1.44, "x_max": 11.04, "y_min": -6.4, "y_max": 6.4},
+  "goal": {"x": 9.6, "y": 0.0},
+  "boxes": [
+    {"x": 4.8, "y": -6.2, "w": 12.48, "h": 0.4},
+    {"x": 4.8, "y": 6.2, "w": 12.48, "h": 0.4},
+    {"x": -1.32, "y": 0.0, "w": 0.4, "h": 12.0},
+    {"x": 10.92, "y": 0.0, "w": 0.4, "h": 12.0},
+    {"x": 4.788, "y": 2.16, "w": 3.0, "h": 0.4},
+    {"x": 4.788, "y": -2.16, "w": 3.0, "h": 0.4},
+    {"x": 6.15, "y": 0.0, "w": 0.4, "h": 4.74},
+    {"x": 2.064, "y": 5.01, "w": 1.68, "h": 1.55},
+    {"x": 7.698, "y": -4.98, "w": 1.68, "h": 1.5}
+  ]
+}

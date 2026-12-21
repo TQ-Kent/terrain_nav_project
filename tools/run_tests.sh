@@ -10,7 +10,7 @@ source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install
 source install/setup.bash
 colcon test --packages-skip ros_tcp_endpoint terrain_navigation   # the latter is only a params file, no tests
-colcon test-result --test-result-base build/terrain_nav_bringup --verbose || status=1
+colcon test-result --test-result-base build --verbose || status=1
 
 # no -quit: it would exit before the tests run
 "$UNITY" -batchmode -nographics -projectPath "$root/unity_project" -runTests -testPlatform EditMode \

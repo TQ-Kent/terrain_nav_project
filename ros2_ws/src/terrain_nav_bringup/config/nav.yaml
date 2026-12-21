@@ -2,9 +2,9 @@
 # Override at launch without editing:  set:=speed.max_linear=0.8,costmap.inflation_radius=0.6
 
 speed:
-  max_linear: 0.5         # m/s   (the robot itself caps at 1.0 m/s and 2.0 rad/s)
+  max_linear: 0.5         # m/s   the old baseline; a real Waffle Pi does 0.26 (the robot itself caps at 1.0 m/s and 2.0 rad/s)
   max_reverse: 0.1        # m/s
-  max_angular: 1.5        # rad/s
+  max_angular: 1.5        # rad/s  (Waffle Pi: 1.82)
   linear_accel: 1.5       # m/s^2
   angular_accel: 3.2      # rad/s^2
   collision_lookahead: 0.31  # m the collision monitor looks ahead

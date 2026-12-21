@@ -9,6 +9,9 @@ import yaml
 PLUGINS = {'planner': {'NavFn': 'GridBased', 'Smac2D': 'Smac2D', 'SmacHybrid': 'SmacHybrid', 'ThetaStar': 'ThetaStar'},
            'controller': {'DWB': 'FollowPath', 'RPP': 'RPP', 'MPPI': 'MPPI', 'Graceful': 'Graceful'}}
 
+# controllers that are our teammate's Python code (ros2_ws/src/team_controllers), not Nav2 plugins
+TEAM_CONTROLLERS = ('AdaptiveHybrid', 'VO_TTC', 'StopWait', 'VFH', 'APF', 'PurePursuit')
+
 
 def plugin_name(kind, name):
     if name not in PLUGINS[kind]:

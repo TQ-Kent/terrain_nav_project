@@ -64,6 +64,15 @@ Visualization Manager:
     Color: 30; 220; 90
     Line Style: Billboards
     Line Width: 0.06
+  - Class: rviz_default_plugins/MarkerArray
+    Name: World (Python simulator)
+    Enabled: true
+    Topic:
+      Value: /world
+      Depth: 5
+      History Policy: Keep Last
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
   - Class: rviz_default_plugins/Polygon
     Name: Footprint
     Enabled: true

@@ -11,7 +11,7 @@ using UnityEngine.Serialization;
 namespace TerrainNavigation.Sensors
 {
     /// <summary>
-    /// 2D LiDAR sensor publishing sensor_msgs/LaserScan for the 2D Baseline pipeline.
+    /// 2D LiDAR sensor publishing sensor_msgs/LaserScan.
     /// Performs horizontal raycasts across configurable angular range.
     /// Ported from original LaserScanSensor with namespace updates for Unity 6.
     /// </summary>
@@ -25,7 +25,7 @@ namespace TerrainNavigation.Sensors
         [FormerlySerializedAs("TimeBetweenScansSeconds")]
         public double PublishPeriodSeconds = 0.1;
         public float RangeMetersMin = 0.12f;
-        public float RangeMetersMax = 10f;
+        public float RangeMetersMax = 3.5f;
         public float ScanAngleStartDegrees = -180f;
         public float ScanAngleEndDegrees = 180f;
         public float ScanOffsetAfterPublish = 0f;
@@ -131,7 +131,7 @@ namespace TerrainNavigation.Sensors
         {
             if (!isScanning)
             {
-                if (Clock.NowTimeInSeconds < m_TimeNextScanSeconds)
+                if (Clock.Now < m_TimeNextScanSeconds)
                     return;
                 BeginScan();
             }
@@ -155,7 +155,7 @@ namespace TerrainNavigation.Sensors
                 var foundValidMeasurement = Physics.Raycast(measurementRay, out var hit, RangeMetersMax - RangeMetersMin);
 
                 // REP-117: a beam with no return is +inf. float.MaxValue is not treated as a clear beam
-                // by slam_toolbox or the Nav2 costmaps, so free space was only mapped along beams that hit.
+                // by the Nav2 costmaps, so free space would only be cleared along beams that hit.
                 if (foundValidMeasurement)
                     ranges.Add(hit.distance + RangeMetersMin);
                 else
