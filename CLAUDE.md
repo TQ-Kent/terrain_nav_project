@@ -10,7 +10,8 @@ The multi-robot plant demo is archived on `archive/multirobot-plant`.
 - `ros2_ws/src/team_controllers/`: a teammate's controllers, one per file; `tools/check_against_teammate.py` compares them
 - `ros2_ws/src/terrain_navigation/config/nav2_params.yaml`; `ROS-TCP-Endpoint` is a submodule
 - `unity_project/Assets/`: `Scripts/` (asmdef `TerrainNav.Runtime`), `Editor/BuildScenarioScene.cs`, `Tests/EditMode/`
-- `tools/`: `benchmark.py`, `report.py`, `check_parity.py`, `run_tests.sh`, `draw_code_maps.py`
+- `data/final_study/`: trips, seeds and driven paths of the final study (the rest of `results/` is not in git)
+- `tools/`: `benchmark.py`, `report.py`, `export_study_data.py`, `check_parity.py`, `run_tests.sh`, `draw_code_maps.py`
 - `docs/`: `ARCHITECTURE.md` (overview), `CODE_GUIDE.md` (every file), `CONTROLLERS.md` (how each controller decides), `SELECTION.md` (why we test which pairs), `DEVELOPMENT.md` (how to change things)
 
 ## Commands

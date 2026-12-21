@@ -52,7 +52,7 @@ cannot tell which one it is talking to.
 |---|---|
 | `Unity/Scripts/Scenario/ScenarioLoader.cs` | On Play, reads the same map file and builds boxes, poles (red if unmapped), moving obstacles and their tracks, and the goal marker; sizes the floor, frames the camera so the robot drives left to right, and shows the map name. ROS (x, y) is Unity (z = x, x = -y). |
 | `Unity/Scripts/Kinematics/AGVController.cs` | Turns `/cmd_vel` into left and right wheel speeds. Stops after 0.5 s without a command. |
-| `Unity/Scripts/Sensors/LaserScanSensor.cs` | The lidar: casts 360 rays and publishes `/scan`. |
+| `Unity/Scripts/Sensors/LaserScanSensor.cs` | The lidar: casts 360 rays and publishes `/scan`, and draws its 3.5 m range as a blue ring in the Scene view. |
 | `Unity/Scripts/Kinematics/ROSTransformTreePublisher.cs` | Publishes where the robot and its parts are (`/tf`) and its speed (`/odom`). |
 | `Unity/Scripts/Clock/ROSClockPublisher.cs` | Publishes simulation time (`/clock`). |
 | `Unity/Scripts/Core/Clock.cs` | The simulation time that the other scripts read. |
@@ -164,6 +164,10 @@ Editing that copy changes nothing here. To change an algorithm, see
 | `tools/power.py` | Prints how many paired trips are needed to find a difference of a given size. | none |
 | `tools/test_report.py` | Checks the paired table's counts and p-values (`PYTHONPATH=tools:$PYTHONPATH python3 -m pytest tools/test_report.py`). | `tools/make_report.py` |
 | `docs/ANALYSIS_PLAN.md` | What is measured, how the pairs are compared, how many trips, which seeds are for what. | none |
+| `docs/STUDY_SETUP.md` | The study's settings in detail: versions, Nav2 and costmap settings, robot, maps, movers, metric definitions, simulator differences. | none |
+| `docs/FINAL_REPORT.pdf` | The report of the 21 December 2026 study (Python 272 trips, Unity 60 trips). | none |
+| `tools/export_study_data.py` | Copies the small part of a study's results (trips, seeds, driven paths) into `data/<study>/`, which is in git. | `results/`, `data/final_study/` |
+| `data/final_study/` | Trips, drawn seeds and driven paths of the final study. | none |
 | `tools/check_against_teammate.py` | Runs the teammate's code (in `others/`) and `team_controllers/` on the same situations and compares. | `others/` |
 | `tools/plan_routes.py` | Asks all four planners for a route on each map without driving, and takes a picture of each map in Unity. | `sims.py`, `scenario.py` |
 | `tools/make_report.py` | Turns a study folder (`runs*.csv`, `paths/`, ...) into charts, tables, the shortlist and `report.pdf`. | a study folder |

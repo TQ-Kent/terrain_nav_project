@@ -271,6 +271,7 @@ def main():
                     default=CONTROLLERS)
     ap.add_argument('--scenario', nargs='+', choices=SCENARIOS, default=STUDY_MAPS)
     ap.add_argument('--trials', type=int, default=10)
+    ap.add_argument('--first', type=int, default=1, help='first trial number = seed (11 with --trials 4: seeds 11 to 14)')
     ap.add_argument('--timeout', type=float, default=90.0, help='simulated seconds allowed to reach the goal '
                                                                  '(a trip standing still for 20 s ends sooner)')
     ap.add_argument('--editor', action='store_true', help='with --sim unity: press Play in the open editor')
@@ -299,7 +300,7 @@ def main():
 
     # algorithms take turns, so that an interrupted or slowed-down run is unfair to none of them
     runs = [(p, c, s, t) for t, s, p, c in
-            itertools.product(range(1, a.trials + 1), a.scenario, a.planner, a.controller)]
+            itertools.product(range(a.first, a.first + a.trials), a.scenario, a.planner, a.controller)]
     part, parts = map(int, a.shard.split('/'))
     runs = runs[part - 1::parts]     # cut before skipping finished runs, so that a resumed shard keeps its share
     out_dir = os.path.dirname(os.path.abspath(a.out))

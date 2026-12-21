@@ -110,7 +110,7 @@ def paired(rows):
 
 def load(folder):
     worlds = {}
-    for path in glob.glob(os.path.join(folder, 'maps', 'trip1', '*.json')):
+    for path in glob.glob(os.path.join(folder, 'maps', 'trip*', '*.json')):
         worlds[os.path.basename(path)[:-5]] = scenario.load(path)
     shortest = {}
     rows = []
@@ -156,6 +156,7 @@ def draw_world(ax, world):
             ax.add_patch(Circle((c['x'], c['y']), c['r'], color=color, lw=0))
     for m in world['movers']:
         ax.plot([m['x0'], m['x1']], [m['y0'], m['y1']], color='#555555', lw=1, ls=':')
+    ax.add_patch(Circle((0, 0), scenario.RANGE_MAX, fc='#257de0', alpha=0.10, ec='#257de0', lw=0.8, ls='--'))   # what the lidar sees from the start
     ax.plot(0, 0, 's', color=INK, ms=4)
     ax.plot(world['goal']['x'], world['goal']['y'], '*', color='#008a17', ms=9)
     b = world['bounds']

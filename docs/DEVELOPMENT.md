@@ -30,6 +30,7 @@ name starts with `arena_` is run by the benchmark only when you name it with `--
    ```
 3. **Change** one thing.
 4. **Watch** it in RViz: `ros2 launch terrain_nav_bringup bringup.launch.py scenario:=dense`, then add your setting.
+   The blue ring is the lidar range (3.5 m); in Unity it shows in the Scene view, and in the Game view with Gizmos switched on.
 5. **Score** it with the same planners, controllers, maps and trial count, into another file.
 6. **Compare:** `python3 tools/report.py results/before.csv results/after.csv`
 7. **Confirm** a promising result in [Unity](#testing-in-unity).
@@ -67,6 +68,7 @@ waits for them. They write `runs_1.csv`, `runs_2.csv` ... and `log_1.txt` ... in
 
 ```bash
 tools/run_shards.sh 3 results/my_study --planner NavFn Smac2D --controller VO_TTC RPP --trials 30
+# seeds 11 to 14 only: add  --first 11 --trials 4
 ```
 
 Ctrl-C stops the parts it started and nothing else; run the same line again to continue. A trip that could not be run is

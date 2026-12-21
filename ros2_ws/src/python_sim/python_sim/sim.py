@@ -8,7 +8,7 @@ import math
 import time
 
 import rclpy
-from geometry_msgs.msg import TransformStamped, Twist
+from geometry_msgs.msg import Point, TransformStamped, Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rosgraph_msgs.msg import Clock
@@ -23,7 +23,7 @@ MAX_LINEAR, MAX_ANGULAR, CMD_TIMEOUT = 1.0, 2.0, 0.5    # AGVController on the U
 
 
 def world_markers(world, t):
-    """The true obstacles and the goal, for RViz. Red = not in the planner's map, orange = moving."""
+    """The true obstacles and the goal, for RViz. Red = not in the planner's map, orange = moving. Blue ring = lidar range."""
     shapes = [(Marker.CUBE, b['x'], b['y'], b['w'], b['h'], 0.5, (0.6, 0.6, 0.6)) for b in world['boxes']]
     for circles, color in ((world['circles'], (0.6, 0.6, 0.6)), (world['unmapped'], (0.9, 0.1, 0.1)),
                            ([dict(m, x=xy[0], y=xy[1]) for m in world['movers']
@@ -39,6 +39,12 @@ def world_markers(world, t):
         m.color.r, m.color.g, m.color.b = color
         m.color.a = 1.0
         out.markers.append(m)
+    ring = Marker(id=len(shapes), type=Marker.LINE_STRIP, frame_locked=True)    # the lidar's reach, moves with the robot
+    ring.header.frame_id = 'base_scan'
+    ring.scale.x = 0.03
+    ring.color.r, ring.color.g, ring.color.b, ring.color.a = 0.15, 0.5, 0.9, 0.9
+    ring.points = [Point(x=scenario.RANGE_MAX * math.cos(a * math.pi / 48), y=scenario.RANGE_MAX * math.sin(a * math.pi / 48)) for a in range(97)]
+    out.markers.append(ring)
     return out
 
 

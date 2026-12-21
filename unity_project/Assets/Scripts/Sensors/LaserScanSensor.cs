@@ -42,6 +42,20 @@ namespace TerrainNavigation.Sensors
         bool isScanning = false;
         double m_TimeLastScanBeganSeconds = -1;
 
+        // Shows the detection range as a ring in the Scene view (and the Game view with Gizmos on).
+        void OnDrawGizmos()
+        {
+            Gizmos.color = new Color(0.15f, 0.5f, 0.9f);
+            var previous = transform.position + transform.right * RangeMetersMax;
+            for (int i = 1; i <= 96; i++)
+            {
+                float a = i * Mathf.PI * 2f / 96;
+                var next = transform.position + (transform.right * Mathf.Cos(a) + transform.forward * Mathf.Sin(a)) * RangeMetersMax;
+                Gizmos.DrawLine(previous, next);
+                previous = next;
+            }
+        }
+
         protected virtual void Start()
         {
             m_Ros = ROSConnection.GetOrCreateInstance();
