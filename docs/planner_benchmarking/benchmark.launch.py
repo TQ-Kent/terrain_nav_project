@@ -13,9 +13,7 @@ def generate_launch_description():
     base_params = os.path.join(nav2_bringup_dir, "params", "nav2_params.yaml")
     launch_dir = os.path.dirname(os.path.realpath(__file__))
     plugin_params = os.path.join(launch_dir, "benchmark_plugins.yaml")
-    default_map = os.path.expanduser(
-        "~/nav2_ws/src/navigation2/tools/planner_benchmarking/100by100_20.yaml"
-    )
+    default_map = os.path.join(launch_dir, "maps", "100by100_20.yaml")
     map_file = LaunchConfiguration("map")
 
     return LaunchDescription([

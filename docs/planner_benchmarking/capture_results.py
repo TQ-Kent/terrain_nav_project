@@ -2,6 +2,7 @@
 """Run the four Nav2 global planners on shared deterministic start/goal pairs."""
 
 import argparse
+import csv
 import math
 import pickle
 import random
@@ -60,6 +61,7 @@ def main():
             raise RuntimeError("No free cells available inside the 100-cell map margin")
 
         results = []
+        attempts_log = []
         attempts = 0
         while len(results) < args.pairs and attempts < args.max_attempts:
             attempts += 1
@@ -73,19 +75,41 @@ def main():
                 continue
 
             stamp = navigator.get_clock().now().to_msg()
-            start = pose(sx, sy, rng.random() * 2.0 * math.pi, stamp)
-            goal = pose(gx, gy, rng.random() * 2.0 * math.pi, stamp)
+            start_yaw = rng.random() * 2.0 * math.pi
+            goal_yaw = rng.random() * 2.0 * math.pi
+            start = pose(sx, sy, start_yaw, stamp)
+            goal = pose(gx, gy, goal_yaw, stamp)
             group = []
+            failed_planner = ""
+            error_code = ""
+            attempt_started = time.perf_counter()
             for planner in PLANNERS:
                 result = navigator._getPathImpl(start, goal, planner, use_start=True)
                 if result is None or result.error_code != 0 or not result.path.poses:
                     group = []
+                    failed_planner = planner
+                    error_code = "no_result" if result is None else str(result.error_code)
                     print(f"Attempt {attempts}: {planner} failed; discarding pair", flush=True)
                     break
                 group.append(result)
+            accepted_index = ""
             if len(group) == len(PLANNERS):
                 results.append(group)
+                accepted_index = len(results)
                 print(f"Accepted {len(results)}/{args.pairs} after {attempts} attempts", flush=True)
+            attempts_log.append({
+                "attempt": attempts,
+                "accepted_pair": accepted_index,
+                "start_x_m": f"{sx:.6f}",
+                "start_y_m": f"{sy:.6f}",
+                "start_yaw_rad": f"{start_yaw:.6f}",
+                "goal_x_m": f"{gx:.6f}",
+                "goal_y_m": f"{gy:.6f}",
+                "goal_yaw_rad": f"{goal_yaw:.6f}",
+                "failed_planner": failed_planner,
+                "error_code": error_code,
+                "attempt_wall_time_s": f"{time.perf_counter() - attempt_started:.6f}",
+            })
 
         if len(results) != args.pairs:
             raise RuntimeError(f"Only {len(results)} shared successful pairs after {attempts} attempts")
@@ -94,6 +118,10 @@ def main():
                                 ("planners.pickle", PLANNERS)):
             with (args.output / filename).open("wb") as stream:
                 pickle.dump(value, stream, pickle.HIGHEST_PROTOCOL)
+        with (args.output / "attempts.csv").open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(attempts_log[0]))
+            writer.writeheader()
+            writer.writerows(attempts_log)
         print(f"Saved {args.pairs} pairs for {', '.join(PLANNERS)} to {args.output}")
     finally:
         navigator.destroyNode()

@@ -1,5 +1,7 @@
 # Nav2 global planner comparison
 
+For the code-level explanation, exact map/costmap distinction, this project's separate Unity maze pipeline, and repeat-run results, see [`ANALYSIS.md`](ANALYSIS.md).
+
 This external randomized-map experiment complements the project's maze timing data in [`PLANNING_COMPARISON.md`](../PLANNING_COMPARISON.md). It uses Nav2's bundled 100 m map and a standalone planner server, so its numbers are not directly comparable with the project's Unity/headless maze runs.
 
 This guide uses Nav2's `tools/planner_benchmarking` experiment and compares four global planner plugins on the same occupancy map and same start/goal pairs:
@@ -19,9 +21,13 @@ The local `navigation2` checkout is on `main` (`git describe` reported `0.2.0-29
 
 ## Inputs and outputs
 
-Inputs are the map YAML + PGM (default `100by100_20.yaml`), its generated global costmap, plugin configuration, and 100 deterministic random free-space start/goal pairs (`seed(33)`, goal at least 3 m from start). Starts/goals use the `map` frame. The benchmark requires all four planners to return a successful path for a pair; if any fails, that pair is discarded and replaced. This means the accepted set is conditioned on all planners succeeding.
+Inputs are the bundled [map YAML](maps/100by100_20.yaml) and [PGM raster](maps/100by100_20.pgm), the generated global costmap, plugin configuration, and deterministic random free-space start/goal pairs (`seed(33)`, goal at least 3 m from start). Starts/goals use the `map` frame. The benchmark requires all four planners to return a successful path for a pair; if any fails, that pair is discarded and replaced. This means the accepted set is conditioned on all planners succeeding.
 
-The upstream `metrics.py` and included `capture_results.py` write three Python pickle files into the requested/current output directory. The committed sample stores them gzip-compressed to keep the review branch smaller; the plot helper reads raw or compressed pickles:
+The PGM decides where the map's free and occupied pixels are. The YAML tells Map Server how to interpret those pixels: resolution `0.05 m/cell`, origin `[0, 0, 0]`, `negate: 1`, occupied threshold `0.65`, and free threshold `0.196`. The raster is 2000 by 2000 cells, so the represented area is 100 m by 100 m. No SLAM, lidar mapping, Unity scene, or live map generation runs in this experiment. The upstream Nav2 benchmark folder contains the prebuilt PGM/YAML but no map generator script.
+
+**Map and costmap are related but not the same object.** Map Server publishes the static occupancy grid from the YAML + PGM. Planner Server's global costmap converts that static grid into Nav2 traversal costs and composes `static_layer`, `obstacle_layer`, and `inflation_layer`. The obstacle layer is configured for `LaserScan` on `/scan`, but this launch starts no scan publisher or robot simulator; the test's obstacle information therefore comes from the fixed map. Inflation adds a cost gradient around occupied cells. The exact stock parameters are `robot_radius: 0.22`, `inflation_radius: 0.7`, `cost_scaling_factor: 3.0`, `resolution: 0.05`, and costmap update/publish frequencies `1.0 Hz`.
+
+The upstream `metrics.py` writes three Python pickle files. The included `capture_results.py` writes those three files plus `attempts.csv`, which records every candidate start/goal, accepted index or failing planner/error code, and wall duration. The committed samples store pickles gzip-compressed to keep the review branch smaller; the plot helper reads raw or compressed pickles:
 
 * `results.pickle` / `results.pickle.gz`: 100 groups, each containing four `ComputePathToPose.Result` messages in planner-list order. Each result carries a `nav_msgs/Path`, planning time, and error code.
 * `costmap.pickle` / `costmap.pickle.gz`: the `nav2_msgs/Costmap` used to validate starts/goals and score paths.
@@ -54,7 +60,7 @@ source install/setup.bash
 
 After sourcing the overlay, check `ros2 pkg prefix nav2_planner` points inside `~/nav2_ws/install` before launching; this keeps the test on the source build rather than the apt package version.
 
-Use the four-plugin override below. Save it as `planner_benchmarking/benchmark_plugins.yaml` in the Nav2 checkout. This override is layered over the installed `nav2_bringup/params/nav2_params.yaml`, so it keeps the standard global costmap settings while replacing the planner list and plugin types.
+The included `benchmark_plugins.yaml` is the four-plugin override. The included launch file layers it over installed `nav2_bringup/params/nav2_params.yaml`, retaining the base costmap settings while replacing the planner list and plugin types. The block below documents its contents.
 
 ```yaml
 planner_server:
@@ -92,24 +98,21 @@ planner_server:
       cost_travel_multiplier: 2.0
 ```
 
-The stock upstream `planning_benchmark_bringup.py` loads the *installed* `nav2_bringup` parameter file and does not accept a config argument. Use the included launch file instead. It layers `benchmark_plugins.yaml` over the installed base params and starts map server, planner server, lifecycle manager, and the two static TF links (no RViz):
+The stock upstream `planning_benchmark_bringup.py` loads the *installed* `nav2_bringup` parameter file and does not accept a config argument. Use the included launch file instead. It layers `benchmark_plugins.yaml` over the installed base params and starts map server, planner server, lifecycle manager, and the two static TF links (no RViz). Its default map is the bundled copy in `maps/`:
 
 ```bash
 REPO=/path/to/terrain_nav_project
-NAV2=~/nav2_ws/src/navigation2
-ros2 launch "$REPO/docs/planner_benchmarking/benchmark.launch.py" \
-  map:="$NAV2/tools/planner_benchmarking/100by100_20.yaml"
+ros2 launch "$REPO/docs/planner_benchmarking/benchmark.launch.py"
 ```
 
-If your checkout is at another path, change the `map:=` path. The launch file's default map assumes `~/nav2_ws/src/navigation2`; passing `map:=` avoids that assumption. Confirm the planner server logs show all four plugin IDs loaded before collecting data.
+Confirm the planner server logs show all four plugin IDs loaded before collecting data. The launch uses identity static transforms `map -> odom -> base_link`; this provides the frames needed by costmap/planner code, not a simulated moving robot.
 
 The included `capture_results.py` runs the shared four-planner query loop with the map, pair count, seed, and output folder passed on the command line. It defaults to the upstream seed (`33`) and 100 accepted pairs. Start with 3 pairs to smoke-check, then run 100 for the benchmark. Keep the planner launch running in a second terminal:
 
 ```bash
 REPO=/path/to/terrain_nav_project
-NAV2=~/nav2_ws/src/navigation2
 python3 "$REPO/docs/planner_benchmarking/capture_results.py" \
-  --map "$NAV2/tools/planner_benchmarking/100by100_20.yaml" \
+  --map "$REPO/docs/planner_benchmarking/maps/100by100_20.yaml" \
   --pairs 100 --seed 33 --output ~/planner_runs/run_001
 ```
 
@@ -125,17 +128,19 @@ python3 "$REPO/docs/planner_benchmarking/plot_results.py" \
 
 The plot helper emits `summary.csv`, `Navfn.png`, `ThetaStar.png`, `Smac2d.png`, and `SmacHybrid.png`. CSV metrics are average path length in metres, average planner-reported planning time in seconds, and average / maximum sampled costmap cost along each path. The path images show the costmap and that planner's 100 paths. These are planner-server planning times, not end-to-end navigation times.
 
+The repeat run's [attempt audit](run_1.3.14_repeat_100pairs/attempts.csv), [summary CSV](run_1.3.14_repeat_100pairs/plots/summary.csv), and [four planner path plots](run_1.3.14_repeat_100pairs/plots/) are committed with this guide.
+
 ## Caveats found in the upstream scripts
 
 * The upstream `metrics.py` and included capture script rely on the private `BasicNavigator._getPathImpl()` method. A Nav2 API change may require adapting the call.
 * The stock `process_data.py` overlays every planner's paths in one plot and calls `plt.show()`; it does not save separate graph files. Use the supplied helper for saved per-planner PNGs and CSV.
-* Upstream only saves accepted successful cases, not failed attempts. It does not record each start/goal separately outside of the returned paths (which normally include endpoints), nor planner parameter snapshots. Save the YAML and package versions alongside outputs for reproducibility.
+* Upstream only saves accepted successful cases, not failed attempts. The included capture script additionally writes an `attempts.csv` audit trail. Save the plugin YAML and package version alongside outputs for reproducibility.
 * The upstream sampler assumes zero map origin and has no timeout when it cannot find a valid cell. The included capture script uses the map origin and stops after `--max-attempts`. The bundled benchmark maps have zero origin. The `100by100_20` map is 2000x2000 cells at 0.05 m/cell (100 m by 100 m); the 100-cell buffer leaves the sampling region away from map borders.
 * `SmacHybrid` and `SmacLattice` have robot model settings. Change minimum turning radius / motion model to match your robot before treating path feasibility as meaningful.
 
 ## Run completed in this environment
 
-I started the included launch file on Ubuntu 24.04.5 / ROS Jazzy, confirmed the planner server activated all four plugin IDs, and collected 100 shared successful start/goal pairs (103 attempts, seed 33). The active planner binaries were the installed Nav2 1.3.14 apt packages, not the 1.3.13 source tag. The result directory is `run_1.3.14_100pairs/` alongside this guide.
+I started the included launch file on Ubuntu 24.04.5 / ROS Jazzy, confirmed the planner server activated all four plugin IDs, and collected 100 shared successful start/goal pairs (103 attempts, seed 33). The active planner binaries were the installed Nav2 1.3.14 apt packages, not the 1.3.13 source tag. Two runs are saved in `run_1.3.14_100pairs/` and `run_1.3.14_repeat_100pairs/`. Their endpoint coordinates and path pose counts match exactly; path-length and sampled-cost summaries also match. Reported planning times changed between runs, so do not claim a stable speed winner from them.
 
 | Planner | Mean length (m) | Mean planning time (s) | Mean cost | Mean max cost |
 | --- | ---: | ---: | ---: | ---: |

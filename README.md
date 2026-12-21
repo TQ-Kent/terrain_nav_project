@@ -40,6 +40,7 @@ Planners: `GridBased`, `Smac2D`, `SmacHybrid`, `ThetaStar`. Controllers: `Follow
 - [`docs/RESULTS.md`](docs/RESULTS.md): planner x controller benchmark (raw data in `docs/results/benchmark_combo.csv`).
 - [`docs/SESSION_2026-10-19.md`](docs/SESSION_2026-10-19.md): Unity stall investigation: findings, the `profile:=reliable` setup (5/5 runs), results, gotchas, next ideas.
 - [`docs/PLANNING_COMPARISON.md`](docs/PLANNING_COMPARISON.md): planner compute time here vs published figures and similar projects.
+- [`docs/planner_benchmarking/README.md`](docs/planner_benchmarking/README.md) and [`docs/planner_benchmarking/ANALYSIS.md`](docs/planner_benchmarking/ANALYSIS.md): standalone four-planner Nav2 benchmark procedure, map/costmap inputs, source-level planner notes, and repeated 100-pair results.
 - [`docs/GOVERNOR.md`](docs/GOVERNOR.md): adaptive speed governor (research prototype, off by default): design, parameters, tests, benchmark, results.
 - [`docs/MULTIROBOT.md`](docs/MULTIROBOT.md): multi-robot CBBA task allocation in Unity: status, design, how to run.
 - [`docs/SYSTEM_REVIEW.md`](docs/SYSTEM_REVIEW.md): how the maze test works and where the time is lost.
