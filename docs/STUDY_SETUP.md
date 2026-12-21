@@ -1,6 +1,6 @@
 # Study setup in detail
 
-Answers to the tester's questions (`others/TESTER_INFO_REQUEST.md`), taken from the code and configuration in this repository.
+Detailed answers to the tester's questions (`others/TESTER_INFO_REQUEST.md`; short item-by-item version: [TESTER_ANSWERS.md](TESTER_ANSWERS.md)), taken from the code and configuration in this repository.
 Where something was not measured or not decided, it says so. The study itself is in [FINAL_REPORT.pdf](FINAL_REPORT.pdf)
 and [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md); the raw data is in [`data/final_study/`](../data/final_study/).
 
@@ -80,6 +80,6 @@ The exact boxes and poles are in the JSON files (`boxes`, `circles`).
 | Unity bridge | Unity ROS-TCP-Connector with the `ROS-TCP-Endpoint` node (submodule), over TCP. Unity publishes `/clock`, `/odom`, TF and `/scan`; physics step 0.02 s. |
 | Parity | `tools/check_parity.py --editor --scenario <map>`: same scenario and velocity commands, no Nav2. Result: lidar median difference 0.001 to 0.002 m; the end position after a 10 s drive differs by 0.14 m on `moving` and 0.11 m on `arena_p7_fast` (target 0.10 m). **Mover trajectories were not compared** between the simulators; only the first lidar scan, which sees the movers at the start. |
 | Unity start retries (10 of about 70 attempts) | **Cause not found.** Known: the collision monitor stays "invalid source" for about 12 s after Nav2 turns active, so Unity waits 15 s before the first plan; the failed attempts timed out at 180 s waiting for Nav2 or the simulator. Every failed attempt's launch log is kept in `failed/` of the run folder (not in git). A retry restarts the whole trip with the same seed, so results are not affected. |
-| Raw data (in git) | [`data/final_study/`](../data/final_study/): `runs_python.csv` (272 trips) and `runs_unity.csv` (60 trips), the seed tables, and the driven paths (`paths_*.tar.gz`: `t, x, y, yaw, v, gap` of every trip). Made with `tools/export_study_data.py`. |
+| Raw data (in git) | [`data/final_study/`](../data/final_study/): `runs_python.csv` (272 trips), `runs_unity.csv` (60 trips) and `runs_vfh.csv` (160 extra VFH trips, seeds 15 to 24), the seed tables, and the driven paths (`paths_*.tar.gz`: `t, x, y, yaw, v, gap` of every trip). Made with `tools/export_study_data.py`. |
 | Analysis scripts | `tools/make_report.py` (tables, charts, paired test), `tools/power.py` (trips needed), `scenario.solvable` in `terrain_nav_bringup/scenario.py` (solvability search, tested in `test/test_scenario.py`). |
 | Not in git | The launch logs of failed attempts, and the teammate's `others/` files. The `VO_TTC` calibration rows (seeds 1 to 10) are in the local `results/` and can be regenerated with the commands in `DEVELOPMENT.md`. |
