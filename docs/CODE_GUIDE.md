@@ -1,6 +1,6 @@
 # Code guide: every file and how they connect
 
-Five diagrams, each followed by the files in it. For folders see [FOLDERS.md](FOLDERS.md), for the short overview
+Five diagrams, each followed by the files in it. For folders see section 1, for the short overview
 [ARCHITECTURE.md](ARCHITECTURE.md); to
 change the code see [DEVELOPMENT.md](DEVELOPMENT.md).
 
@@ -17,6 +17,25 @@ Contents: [Folders](#1-folders) · [Starting a run](#2-starting-a-run) · [Simul
 
 Only three things hold our own logic: `terrain_nav_bringup/` (Python), `unity_project/` (C#) and `tools/` (Python).
 `terrain_navigation/` is a settings file. Nav2 and the Unity bridge are other people's code.
+
+### Only on your computer
+
+Git ignores these. The first group is made automatically and can be deleted when ROS and Unity are closed.
+
+| Folder | Contains | Comes back when |
+|---|---|---|
+| `ros2_ws/build/`, `install/`, `log/` | The built ROS packages and build logs | `colcon build` |
+| `unity_project/Library/` (about 1.7 GB), `Temp/`, `Logs/`, `UserSettings/` | Unity's imported copies, working files, logs, `scenario.txt` (the chosen map), your window layout | Unity opens the project (slow the first time) |
+| `__pycache__/`, `.vscode/` | Python's compiled files, your editor settings | Python runs, VS Code |
+| `results/` | Raw outputs of the studies (the small shareable part is `data/final_study/`) | **Do not delete** |
+
+Not made automatically:
+
+| Folder | Contains |
+|---|---|
+| `unity_project/Assets/PlantSite/` (115 MB) | Art for the archived multi-robot demo. Never commit it: third-party art |
+| `others/` | The teammate's controller descriptions (`*_ALGORITHM.md`, read by `tools/check_against_teammate.py`), reports and papers |
+| `.claude/` | AI assistant settings and skills |
 
 ## 2. Starting a run
 
@@ -165,8 +184,8 @@ Editing that copy changes nothing here. To change an algorithm, see
 | `tools/test_report.py` | Checks the paired table's counts and p-values (`PYTHONPATH=tools:$PYTHONPATH python3 -m pytest tools/test_report.py`). | `tools/make_report.py` |
 | `docs/ANALYSIS_PLAN.md` | What is measured, how the pairs are compared, how many trips, which seeds are for what. | none |
 | `docs/STUDY_SETUP.md` | The study's settings in detail: versions, Nav2 and costmap settings, robot, maps, movers, metric definitions, simulator differences. | none |
-| `docs/TESTER_ANSWERS.md` | Short answers to the tester's information request, item by item. | `docs/STUDY_SETUP.md` |
 | `docs/FINAL_REPORT.pdf` | The report of the 21 December 2026 study (Python 272 trips, Unity 60 trips, 160 extra VFH trips). | none |
+| `docs/BRIEF_ADAPTIVE_HYBRID.md` | The current task: make AdaptiveHybrid faster (goal, tasks, constraints). | none |
 | `tools/export_study_data.py` | Copies the small part of a study's results (trips, seeds, driven paths) into `data/<study>/`, which is in git. | `results/`, `data/final_study/` |
 | `data/final_study/` | Trips, drawn seeds and driven paths of the final study (`python`, `unity` and the extra `vfh` test). | none |
 | `tools/check_against_teammate.py` | Runs the teammate's code (in `others/`) and `team_controllers/` on the same situations and compares. | `others/` |

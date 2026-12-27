@@ -1,7 +1,7 @@
 # Pathfinding and obstacle avoidance comparison
 
 One robot (TurtleBot3), simple maps, ROS 2 Jazzy / Nav2. We compare 4 global planners and 4 local controllers, in a
-Python simulator and in Unity. The goals and team plan are in [idea.md](docs/idea.md) and [docs/TEAM_TASKS.md](docs/TEAM_TASKS.md).
+Python simulator and in Unity. The goals are in [idea.md](docs/idea.md).
 **How the code works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to develop: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Every file explained: [docs/CODE_GUIDE.md](docs/CODE_GUIDE.md). How the pair is chosen: [docs/SELECTION.md](docs/SELECTION.md).**
 
 | | Algorithms |
@@ -73,7 +73,7 @@ All pairs share the settings in `ros2_ws/src/terrain_nav_bringup/config/nav.yaml
 `thin`, `normal`, `dense` (obstacle density), `wall`, `pole`, `gap`, `cluster`, `moving` (obstacle types) and `course`
 (all of them on one longer map), in `ros2_ws/src/terrain_nav_bringup/scenarios/`. The study uses only the four with moving obstacles:
 `moving`, `course`, `arena_p6_slow` and `arena_p7_fast` (the benchmark's default); the fastest mover goes as fast as the robot (0.5 m/s). The eight harder `arena_*` maps
-rebuild a study of ours in Nav2 (see [docs/ARENA_STUDY.md](docs/ARENA_STUDY.md)); the benchmark runs them only when named. One file drives both simulators:
+rebuild a study of ours in Nav2; the benchmark runs them only when named. One file drives both simulators:
 
 ```json
 {"bounds": {"x_min": -1.5, "x_max": 8.5, "y_min": -3.5, "y_max": 3.5},

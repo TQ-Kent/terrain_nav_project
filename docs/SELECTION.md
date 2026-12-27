@@ -44,7 +44,7 @@ in `others/maps_before_realistic_speed/`.
 
 **Change of 21 December 2026 (applies to everything run after it).** The study now uses only the four maps with moving obstacles
 (`moving`, `course`, `arena_p6_slow`, `arena_p7_fast`), because the static maps were passed by every pair. The movers were slowed
-so that the fastest equals the robot's top speed (0.5 m/s; table in `docs/ARENA_STUDY.md`). The teammate's controllers no longer read the
+so that the fastest equals the robot's top speed (0.5 m/s; speeds per map in `docs/STUDY_SETUP.md`). The teammate's controllers no longer read the
 map or the simulator's position: they find walls and moving obstacles in the lidar (`scan_walls.py`). Trials are drawn from a
 seed (movers' start and speed, goal), so controllers are compared on the same trips; the rules for that are in
 [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md). The Step 1 to 3 results below were made **before** this change, on the old maps and with

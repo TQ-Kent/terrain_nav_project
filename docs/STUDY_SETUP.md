@@ -1,6 +1,6 @@
 # Study setup in detail
 
-Detailed answers to the tester's questions (`others/TESTER_INFO_REQUEST.md`; short item-by-item version: [TESTER_ANSWERS.md](TESTER_ANSWERS.md)), taken from the code and configuration in this repository.
+Detailed answers to the tester's questions (`others/TESTER_INFO_REQUEST.md`), taken from the code and configuration in this repository.
 Where something was not measured or not decided, it says so. The study itself is in [FINAL_REPORT.pdf](FINAL_REPORT.pdf)
 and [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md); the raw data is in [`data/final_study/`](../data/final_study/).
 
