@@ -40,6 +40,7 @@ namespace TerrainNavigation.Scenarios
         string m_Title;
         Rigidbody[] m_Movers;
         Vector3 m_Start;
+        Quaternion m_StartRotation;
         float m_MovingSince = -1f;
 
         public static Vector3 ToUnity(float rosX, float rosY, float height) => new Vector3(-rosY, height, rosX);
@@ -92,7 +93,7 @@ namespace TerrainNavigation.Scenarios
             DestroyImmediate(goal.GetComponent<Collider>());   // the lidar must not see it
             goal.transform.localScale = new Vector3(0.5f, 0.005f, 0.5f);
             Paint(goal, new Color(0.1f, 0.8f, 0.2f));
-            if (robot != null) m_Start = robot.transform.position;
+            if (robot != null) { m_Start = robot.transform.position; m_StartRotation = robot.transform.rotation; }
             FitGround(m_Data.bounds);
             FrameCamera(m_Data.bounds);
         }
@@ -154,6 +155,19 @@ namespace TerrainNavigation.Scenarios
             var go = Make(PrimitiveType.Cylinder, name, ToUnity(x, y, 0f), material);
             go.transform.localScale = new Vector3(2f * r, Height, 2f * r);
             return go;
+        }
+
+        /// <summary>Puts the robot back at the start and the movers back at their first points; they move again once the robot does.</summary>
+        public void Restart()
+        {
+            robot.TeleportRoot(m_Start, m_StartRotation);
+            robot.linearVelocity = robot.angularVelocity = Vector3.zero;
+            m_MovingSince = -1f;
+            for (var i = 0; i < m_Movers.Length; i++)
+            {
+                var p = MoverPosition(m_Data.movers[i], 0f);
+                m_Movers[i].position = ToUnity(p.x, p.y, 0f);
+            }
         }
 
         void FixedUpdate()

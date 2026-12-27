@@ -181,6 +181,17 @@ You need Unity 6000.0.84f1; open the `unity_project/` folder with it. Build the 
 
 The robot should drive in both windows. For another run, stop Play and the launch, then start both again.
 
+### Run the demo
+
+`tools/demo.sh [6|10] [unity|python]` starts AdaptiveHybrid with NavFn on `demo_6` or `demo_10` and sends endless trips to random goals.
+With the Unity editor open it presses Play; otherwise press Play yourself. On screen: the mode (green RPP, amber WAIT, red VO, purple MPPI) and why,
+the NavFn plan (green line), the next 2 s of the command (yellow), where each tracked mover will be in 3 s (red), the 3.5 m lidar range (blue).
+**Pause** sets `Time.timeScale` to 0 (Unity's `/clock` stops, so Nav2 and the controller stop too); **Speed** halves the time; **Restart** puts the robot and
+movers back at the start and sends a new goal. Restart makes `/odom` jump, so for about 2 s the controller may mistake walls for movers.
+To add a demo map, copy `demo_6.json`, keep rails sweeping wall to wall, and run `pytest bringup/test/test_scenario.py`.
+`python` instead of `unity` uses RViz (no pause button).
+After changing a script in `Assets/Scripts/Demo/`, rebuild the scene with **TerrainNav > Build Scenario Scene** only if you add a component.
+
 ### Score runs
 
 ```bash

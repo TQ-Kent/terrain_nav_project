@@ -21,6 +21,12 @@ ros2 launch terrain_nav_bringup bringup.launch.py sim:=unity scenario:=moving pl
 In Unity open `Assets/Scenes/Scenario.unity`, pick the same map with **TerrainNav > Choose Map...**, press **Play**.
 Without `sim:=unity` the same command uses the Python simulator.
 
+## Watching a controller decide
+
+`team_controllers/node.py` publishes `/team_controller/decision` at 10 Hz: the mode (`RPP`, `WAIT`, `VO`, `MPPI`; other controllers say `DRIVE`),
+the reason (AdaptiveHybrid only: the mover and its closest approach), the command, the next 2 s of that command, and the movers it tracks.
+`ros2 topic echo /team_controller/decision` shows it; the demo (`tools/demo.sh`) draws it in Unity.
+
 ## Nav2's controllers
 
 Their code is not in this repository. The snippets are from

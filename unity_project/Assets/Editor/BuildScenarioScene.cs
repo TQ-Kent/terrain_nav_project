@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using TerrainNavigation.Demo;
 using TerrainNavigation.Scenarios;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -8,7 +9,7 @@ using UnityEngine;
 namespace TerrainNavigation.EditorTools
 {
     // Builds Assets/Scenes/Scenario.unity: floor, light, top-down camera, one robot at the origin and a
-    // ScenarioLoader that adds the obstacles on Play.
+    // ScenarioLoader that adds the obstacles on Play, and the demo overlay (DecisionView, DemoHud).
     public static class BuildScenarioScene
     {
         public const string ScenePath = "Assets/Scenes/Scenario.unity";
@@ -55,6 +56,13 @@ namespace TerrainNavigation.EditorTools
             loader.robot = robot.GetComponentsInChildren<ArticulationBody>().First(b => b.isRoot);
             loader.obstacleMaterial = Material("Obstacle", new Color(0.3f, 0.35f, 0.45f));
             loader.moverMaterial = Material("Mover", new Color(0.95f, 0.5f, 0.1f));
+
+            // the demo overlay: the decision lines in the world and the panel on screen
+            var view = loader.gameObject.AddComponent<DecisionView>();
+            view.robot = loader.robot.transform;
+            var hud = loader.gameObject.AddComponent<DemoHud>();
+            hud.view = view;
+            hud.loader = loader;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

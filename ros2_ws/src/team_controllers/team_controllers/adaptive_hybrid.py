@@ -18,6 +18,7 @@ class AdaptiveHybrid(Controller):
         super().__init__(walls, v_max, w_max)
         self.rpp, self.vo, self.mppi = (kind(walls, v_max, w_max) for kind in (Rpp, VoTtc, Mppi))
         self.mode, self.until, self.stuck = 'RPP', 0.0, 0
+        self.trigger, self.reason = '', ''   # why the mode was chosen, shown by the demo
 
     def request(self, pose, tracks):
         """'VO', 'WAIT' or None, from the tracked obstacles."""
@@ -33,12 +34,14 @@ class AdaptiveHybrid(Controller):
                 tcpa = max(0.0, min(4.0, -(rx * tr.vx + ry * tr.vy) / v2))     # time of closest approach
                 cpa = math.hypot(rx + tr.vx * tcpa, ry + tr.vy * tcpa) - tr.r - R_ROB
                 if (v_tr > 0.80 and d_tr < 5.5) or (cpa < 0.48 and tcpa > 0.05):
+                    self.reason = f'mover {d_tr:.1f} m away, {v_tr:.2f} m/s, closest approach {cpa:.2f} m in {tcpa:.1f} s'
                     return 'VO'                                                # fast, or on a collision course
                 for tp in np.linspace(0.0, 2.8, 15):
                     ox, oy = tr.x + tr.vx * tp, tr.y + tr.vy * tp
                     ahead = (ox - x) * hx + (oy - y) * hy
                     side = -(ox - x) * hy + (oy - y) * hx
                     if 0.65 <= ahead <= 2.8 and abs(side) <= tr.r + R_ROB + 0.40:
+                        self.reason = f'mover {d_tr:.1f} m away crosses ahead within {tp:.1f} s'
                         req = 'WAIT'                                           # slow, about to cross ahead
                         break
         return req
@@ -46,11 +49,11 @@ class AdaptiveHybrid(Controller):
     def step(self, t, pose, vel, tracks, wps):
         req = self.request(pose, tracks)
         if req == 'VO':
-            self.mode, self.until = 'VO', t + 1.0
+            self.mode, self.until, self.trigger = 'VO', t + 1.0, self.reason
         elif req == 'WAIT' and self.mode != 'VO':
-            self.mode, self.until = 'WAIT', t + 0.3
+            self.mode, self.until, self.trigger = 'WAIT', t + 0.3, self.reason
         elif t >= self.until:
-            self.mode = 'RPP'
+            self.mode, self.trigger = 'RPP', ''
 
         args = (t, pose, vel, tracks, wps)
         if self.mode == 'VO':
@@ -65,6 +68,7 @@ class AdaptiveHybrid(Controller):
             self.stuck += 1
             if self.stuck >= 2:
                 self.mode, self.until = 'MPPI', t + 2.5
+                self.trigger = 'RPP stalled twice'
                 return self.mppi.step(*args)
         else:
             self.stuck = 0

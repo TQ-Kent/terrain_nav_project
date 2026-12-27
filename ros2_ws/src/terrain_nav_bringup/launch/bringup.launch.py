@@ -85,9 +85,9 @@ def _setup(context):
     if arg('adaptive') == 'true':
         actions.append(Node(package='terrain_nav_bringup', executable='adaptive', output='screen',
                             parameters=[sim_time]))
-    if arg('auto_goal') == 'true':
+    if arg('auto_goal') in ('true', 'repeat'):
         actions.append(Node(package='terrain_nav_bringup', executable='auto_goal', output='screen',
-                            parameters=[{'scenario': scenario_file}]))
+                            parameters=[{'scenario': scenario_file, 'repeat': arg('auto_goal') == 'repeat'}]))
     if arg('rviz') == 'true':
         actions.append(Node(package='rviz2', executable='rviz2', output='screen', parameters=[sim_time],
                             arguments=['-d', os.path.join(share, 'rviz', 'nav.rviz')]))
@@ -102,7 +102,7 @@ def generate_launch_description():
             ('rviz', 'true', 'open RViz'),
             ('nav', 'true', 'false = simulator only'),
             ('adaptive', 'false', 'safety distance follows the free space (adaptive.py)'),
-            ('auto_goal', 'false', "drive to the map's own goal without a click"),
+            ('auto_goal', 'false', "'true': drive to the map's own goal without a click; 'repeat': endless trips to random goals (the demo)"),
             ('set', '', 'comma-separated overrides of config/nav.yaml')]
     # one ROS domain, this computer only: other robots on the network cannot disturb a measurement
     # (benchmark.py runs several simulators at once, each in its own domain: set ROS_DOMAIN_ID before it starts)

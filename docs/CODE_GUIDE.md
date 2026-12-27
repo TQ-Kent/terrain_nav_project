@@ -69,7 +69,9 @@ cannot tell which one it is talking to.
 
 | File | What it does |
 |---|---|
-| `Unity/Scripts/Scenario/ScenarioLoader.cs` | On Play, reads the same map file and builds boxes, poles (red if unmapped), moving obstacles and their tracks, and the goal marker; sizes the floor, frames the camera so the robot drives left to right, and shows the map name. ROS (x, y) is Unity (z = x, x = -y). |
+| `Unity/Scripts/Demo/DecisionView.cs` | Draws the plan, the command's next 2 s, mover predictions and the lidar range from `/plan` and `/team_controller/decision`; moves the goal disc on `/demo/goal`. | `node.py` |
+| `Unity/Scripts/Demo/DemoHud.cs` | The panel: mode and reason, Pause/Resume, Speed, Restart. | `DecisionView.cs`, `ScenarioLoader.cs` |
+| `Unity/Scripts/Scenario/ScenarioLoader.cs` | On Play, reads the same map file and builds boxes, poles (red if unmapped), moving obstacles and their tracks, and the goal marker; sizes the floor, frames the camera so the robot drives left to right, and shows the map name; `Restart()` puts the robot and movers back at the start. ROS (x, y) is Unity (z = x, x = -y). |
 | `Unity/Scripts/Kinematics/AGVController.cs` | Turns `/cmd_vel` into left and right wheel speeds. Stops after 0.5 s without a command. |
 | `Unity/Scripts/Sensors/LaserScanSensor.cs` | The lidar: casts 360 rays and publishes `/scan`, and draws its 3.5 m range as a blue ring in the Scene view. |
 | `Unity/Scripts/Kinematics/ROSTransformTreePublisher.cs` | Publishes where the robot and its parts are (`/tf`) and its speed (`/odom`). |
@@ -103,9 +105,9 @@ standard behaviour tree. The launch also starts Nav2's path `smoother_server`, w
 
 | File | What it does |
 |---|---|
-| `bringup/terrain_nav_bringup/auto_goal.py` | Optional (`auto_goal:=true`). Waits for the lidar and Nav2, then sends the map's `goal` once. |
+| `bringup/terrain_nav_bringup/auto_goal.py` | Optional (`auto_goal:=true`). Waits for the lidar and Nav2, then sends the map's `goal` once. With `auto_goal:=repeat` (the demo) it picks a new random goal after every trip, publishes it on `/demo/goal`, and starts a new trip on `/demo/restart`. |
 | `bringup/terrain_nav_bringup/adaptive.py` | Optional (`adaptive:=true`). Reads `/scan`; `radius_for()` picks the safety margin and sends it to the local costmap. |
-| `team_controllers/team_controllers/node.py` | Optional (`controller:=` one of the five below). Reads `/plan`, `/scan`, `/odom`; drives instead of Nav2's controller. |
+| `team_controllers/team_controllers/node.py` | Optional (`controller:=` one of the five below). Reads `/plan`, `/scan`, `/odom`; drives instead of Nav2's controller; publishes `/team_controller/decision` for the demo. |
 | `team_controllers/team_controllers/common.py`, `tracker.py` | What they share: route point, the room around the robot; the lidar tracker of moving obstacles. |
 | `team_controllers/team_controllers/scan_walls.py` | Walls and moving points from the lidar alone (points that stay in place are walls); replaces a map. |
 | `team_controllers/team_controllers/pure_pursuit.py` | The floor baseline: RPP steering that never slows for anything. |
@@ -186,6 +188,7 @@ Editing that copy changes nothing here. To change an algorithm, see
 | `docs/STUDY_SETUP.md` | The study's settings in detail: versions, Nav2 and costmap settings, robot, maps, movers, metric definitions, simulator differences. | none |
 | `docs/FINAL_REPORT.pdf` | The report of the 21 December 2026 study (Python 272 trips, Unity 60 trips, 160 extra VFH trips). | none |
 | `docs/BRIEF_ADAPTIVE_HYBRID.md` | The current task: make AdaptiveHybrid faster (goal, tasks, constraints). | none |
+| `docs/MPPI.md` | How the unstuck MPPI works, why it freezes at a narrow doorway, what to try and how to test it. | none |
 | `tools/export_study_data.py` | Copies the small part of a study's results (trips, seeds, driven paths) into `data/<study>/`, which is in git. | `results/`, `data/final_study/` |
 | `data/final_study/` | Trips, drawn seeds and driven paths of the final study (`python`, `unity` and the extra `vfh` test). | none |
 | `tools/check_against_teammate.py` | Runs the teammate's code (in `others/`) and `team_controllers/` on the same situations and compares. | `others/` |
@@ -193,15 +196,17 @@ Editing that copy changes nothing here. To change an algorithm, see
 | `tools/make_report.py` | Turns a study folder (`runs*.csv`, `paths/`, ...) into charts, tables, the shortlist and `report.pdf`. | a study folder |
 | `tools/report.py` | Turns CSV files into Markdown tables. | the CSV files |
 | `tools/check_parity.py` | Sends the same drive commands to both simulators, without Nav2, and compares lidar and path. | `sims.py` |
+| `tools/demo.sh` | Starts the demo: AdaptiveHybrid + NavFn on `demo_6` or `demo_10`, endless trips, Unity (or RViz). | `bringup.launch.py` |
 | `tools/run_tests.sh` | Builds, then runs the ROS tests and the Unity tests. | the tests |
 | `tools/draw_code_maps.py` | Draws the diagrams of this page and of `CONTROLLERS.md`. Edit it when the code changes. | |
 | `bringup/test/test_scenario.py` | Lidar, clearance, movers, and that every map's goal is reachable. | `scenario.py` |
 | `bringup/test/test_nav_config.py` | Settings reach the chosen algorithm; typos are refused. | `nav_config.py` |
 | `ros2_ws/src/python_sim/test/test_sim.py` | RViz gets every obstacle and the goal. | `sim.py` |
-| `bringup/test/test_auto_goal.py` | The goal is taken from the map file. | `auto_goal.py` |
+| `bringup/test/test_auto_goal.py` | The goal is taken from the map file; a random goal is free and far from the last. | `auto_goal.py` |
 | `bringup/test/test_adaptive.py` | The safety margin rule. | `adaptive.py` |
 | `team_controllers/test/test_controllers.py` | The mode choice, the tracker, and that each controller heads for the goal. | `team_controllers/` |
 | `team_controllers/test/test_scan_walls.py` | A wall stays fixed and a crossing circle (0.15 and 0.5 m/s) is found moving. | `team_controllers/` |
+| `team_controllers/test/test_mppi_doorway.py` | MPPI alone drives through a 0.80 m doorway (true map, no movers) without touching a wall. | `team_controllers/` |
 | `Unity/Tests/EditMode/CoreTests.cs` | Time and coordinate conversion, and that Unity can read every map file. | |
 | `Unity/Tests/EditMode/TerrainNav.Tests.asmdef` | Setup for the Unity tests. | |
 
@@ -209,7 +214,7 @@ Editing that copy changes nothing here. To change an algorithm, see
 
 | File | What it is |
 |---|---|
-| `bringup/scenarios/*.json` | The maps: `thin`, `normal`, `dense`, `wall`, `pole`, `gap`, `cluster`, `moving`, `course`, and the 8 levels `arena_p1_open` to `arena_p8_gauntlet` |
+| `bringup/scenarios/*.json` | The maps: `thin`, `normal`, `dense`, `wall`, `pole`, `gap`, `cluster`, `moving`, `course`, the demo maps `demo_6` and `demo_10` (movers only), and the 8 levels `arena_p1_open` to `arena_p8_gauntlet` |
 | `bringup/rviz/nav.rviz` | What RViz shows |
 | `bringup/setup.py` | Which files get installed, and the commands `adaptive` and `auto_goal` |
 | `bringup/setup.cfg`, `package.xml`, `resource/` | Standard ROS package files; the same in `terrain_navigation/`, `python_sim/` and `team_controllers/` |

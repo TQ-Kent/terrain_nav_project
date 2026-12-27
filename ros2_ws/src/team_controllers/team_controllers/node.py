@@ -3,6 +3,7 @@
 Nav2 still plans the route (/plan) and decides when the goal is reached; this node drives instead of Nav2's controller.
 Its commands go through the same velocity smoother and collision monitor as Nav2's controllers.
 """
+import json
 import math
 from collections import Counter, deque
 
@@ -13,6 +14,7 @@ from nav_msgs.msg import Odometry, Path
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
+from std_msgs.msg import String
 
 from team_controllers.adaptive_hybrid import AdaptiveHybrid
 from team_controllers.apf import Apf
@@ -47,6 +49,7 @@ class ControllerNode(Node):
         self.tracks, self.wps, self.scan_time = [], [], None
         self.ticks = Counter()
         self.out = self.create_publisher(Twist, 'cmd_vel_nav', 10)
+        self.decision = self.create_publisher(String, '/team_controller/decision', 10)   # for the demo view
         self.create_subscription(Odometry, '/odom', self.on_odom, 50)
         self.create_subscription(LaserScan, '/scan', self.on_scan, qos_profile_sensor_data)
         self.create_subscription(Path, '/plan', self.on_plan, 10)
@@ -89,6 +92,21 @@ class ControllerNode(Node):
                 if sum(self.ticks.values()) % 50 == 0:
                     self.get_logger().info(f'ticks per mode {dict(self.ticks)}, tracks {len(self.tracks)}')
         self.out.publish(command)
+        self.publish_decision(x, y, yaw, command)
+
+    def publish_decision(self, x, y, yaw, command):
+        """What the robot is doing and why, as JSON (Unity's JsonUtility cannot read nested lists, so points are flat)."""
+        v, w = command.linear.x, command.angular.z
+        local = []
+        for _ in range(10):   # shortcut: the command held for 2 s, not the controller's own plan
+            yaw += w * 0.2
+            x, y = x + v * math.cos(yaw) * 0.2, y + v * math.sin(yaw) * 0.2
+            local += [round(x, 3), round(y, 3)]
+        self.decision.publish(String(data=json.dumps({
+            'mode': getattr(self.controller, 'mode', 'DRIVE'), 'trigger': getattr(self.controller, 'trigger', ''),
+            'v': round(v, 3), 'w': round(w, 3), 'local': local,
+            'tracks': [{'x': round(t.x, 3), 'y': round(t.y, 3), 'vx': round(t.vx, 3), 'vy': round(t.vy, 3), 'r': round(t.r, 3)}
+                       for t in self.tracks]})))
 
 
 def main():

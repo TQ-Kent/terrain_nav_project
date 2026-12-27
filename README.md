@@ -27,6 +27,9 @@ Run every command below from the repository root, after `source /opt/ros/jazzy/s
 ros2 launch terrain_nav_bringup bringup.launch.py scenario:=gap planner:=Smac2D controller:=RPP
 ```
 Add `auto_goal:=true` to drive to the map's own goal without clicking.
+
+**Demo** (AdaptiveHybrid + NavFn, endless trips among moving obstacles, decisions shown live in Unity with Pause and Restart):
+`tools/demo.sh` (6 movers), `tools/demo.sh 10`, or `tools/demo.sh 6 python` for RViz. Open the Unity project first; the script presses Play.
 RViz opens. Click **2D Goal Pose** and click on the map; the scenario's own goal is the green disc in Unity (x = 7, y = 0; x = 12 on `course`).
 
 For Unity, add `sim:=unity`, open `unity_project/Assets/Scenes/Scenario.unity` and press Play. To choose the map Unity

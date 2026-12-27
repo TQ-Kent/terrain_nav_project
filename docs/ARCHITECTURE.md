@@ -39,6 +39,8 @@ Every file, what it does and how they connect, with diagrams: [CODE_GUIDE.md](CO
 | `/odom`, `/tf` | robot position and speed | simulator → Nav2, benchmark |
 | `/map` | walls and fixed obstacles | map server → global costmap |
 | `/plan` | the planner's route | planner → RViz |
+| `/team_controller/decision` | the controller's mode, why, command and the movers it tracks (JSON text, 10 Hz) | `team_controllers/node.py` → Unity's `DecisionView` and `DemoHud` |
+| `/demo/goal`, `/demo/restart` | the current random goal; "start a new trip" (demo only) | `auto_goal.py` → Unity; Unity's Restart button → `auto_goal.py` |
 | `/cmd_vel` | drive command | collision monitor → simulator |
 | `/navigate_to_pose` (action) | "drive to this point" | benchmark → BT navigator |
 

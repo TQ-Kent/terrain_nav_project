@@ -92,3 +92,20 @@ def test_a_mover_filling_the_corridor_cannot_be_passed():
 def test_shortest_route_reaches_the_goal():
     length, route = scenario.shortest_route(corridor(dict(r=0.2, y0=0.0, y1=0.0, speed=0.0)))
     assert 3.9 < length < 4.2 and math.hypot(route[-1][0] - 4.0, route[-1][1]) < 0.1
+
+
+@pytest.mark.parametrize('name', ['demo_6', 'demo_10'])
+def test_demo_map_has_no_clear_edge_and_can_be_crossed(name):
+    s = scenario.load(os.path.join(os.path.dirname(__file__), '..', 'scenarios', name + '.json'))
+    b, movers = s['bounds'], s['movers']
+    assert not s['circles'] and len(s['boxes']) == 4          # outer wall only
+    ys = [m[k] for m in movers for k in ('y0', 'y1')]
+    xs = [m[k] for m in movers for k in ('x0', 'x1')]
+    r = movers[0]['r']
+    # a mover sweeps within 0.3 m of the top, bottom and far wall faces (walls are 0.2 m thick)
+    assert max(ys) + r > b['y_max'] - 0.2 - 0.3 and min(ys) - r < b['y_min'] + 0.2 + 0.3
+    assert max(xs) + r > b['x_max'] - 0.2 - 0.3
+    # rails running the same way are less than 2.5 m apart, so there is no wide lane to hide in
+    for rails in (sorted(m['x0'] for m in movers if m['x0'] == m['x1']), sorted(m['y0'] for m in movers if m['y0'] == m['y1'])):
+        assert all(b2 - a < 2.5 for a, b2 in zip(rails, rails[1:]))
+    assert scenario.solvable(s)
