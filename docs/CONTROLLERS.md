@@ -192,6 +192,19 @@ In Unity, both versions in turn on the same day (`course` seeds 102 and 104, 5 t
 | `demo_6`: before | 5/5 | 0 | 19.1 s |
 | `demo_6`: after | 5/5 | 0 | 14.7 s |
 
+**Final check: Unity, `course`, seeds 101-110** (28 December 2026), before all changes of that day (`074f15f`) and after them, including the pose fix above (`9b84ab3`), in turn:
+
+| | Before | After |
+|---|---|---|
+| Reached | 7/10 | 10/10 |
+| Trips with contact | 0 | 0 |
+| Mean time of the trips that arrived | 34.8 s | 25.4 s |
+| Mean time, the 7 seeds where both arrived | 34.8 s | 25.6 s |
+| Standing still per trip | 8.6 s | 1.1 s |
+
+All three failed trips were the doorway freeze ([MPPI.md](MPPI.md)). With the pose fix it has not happened in 20 Unity trips on `course`. That is no proof that it is gone, and 0 contacts in 20 trips
+still allows a true rate of up to about 14 % (95 % limit).
+
 **Good:** most clean trips with movers in our test. **Weak:** slowest.
 
 ### VO / TTC (`vo_ttc.py`)
