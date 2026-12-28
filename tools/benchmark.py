@@ -280,6 +280,7 @@ def main():
     ap.add_argument('--out', default=os.path.join(sims.ROOT, 'results', 'runs.csv'))
     ap.add_argument('--set', default='', help="config/nav.yaml overrides, e.g. 'algorithm.RPP.lookahead_dist=0.4'")
     ap.add_argument('--adaptive', action='store_true', help='run with the adaptive safety distance node')
+    ap.add_argument('--no-map', action='store_true', help='the planner starts with an empty map')
     ap.add_argument('--rviz', action='store_true', help='show each run in RViz: for watching, not for measuring')
     a = ap.parse_args()
 
@@ -294,6 +295,9 @@ def main():
     if a.adaptive:
         extra['adaptive'] = 'true'
         variant.insert(0, 'adaptive')
+    if a.no_map:
+        extra['map'] = 'false'
+        variant.append('no map')
     variant = ' '.join(variant)
     if a.rviz:
         extra['rviz'] = 'true'

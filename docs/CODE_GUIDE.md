@@ -188,6 +188,7 @@ Editing that copy changes nothing here. To change an algorithm, see
 | `docs/STUDY_SETUP.md` | The study's settings in detail: versions, Nav2 and costmap settings, robot, maps, movers, metric definitions, simulator differences. | none |
 | `docs/FINAL_REPORT.pdf` | The report of the 21 December 2026 study (Python 272 trips, Unity 60 trips, 160 extra VFH trips). | none |
 | `docs/BRIEF_ADAPTIVE_HYBRID.md` | The current task: make AdaptiveHybrid faster (goal, tasks, constraints). | none |
+| `docs/MPPI_short.md` | Two-minute speaking script: RPP against MPPI, and why MPPI gets the robot unstuck. | none |
 | `docs/MPPI.md` | How the unstuck MPPI works, why it freezes at a narrow doorway, what to try and how to test it. | none |
 | `tools/export_study_data.py` | Copies the small part of a study's results (trips, seeds, driven paths) into `data/<study>/`, which is in git. | `results/`, `data/final_study/` |
 | `data/final_study/` | Trips, drawn seeds and driven paths of the final study (`python`, `unity` and the extra `vfh` test). | none |
@@ -196,7 +197,7 @@ Editing that copy changes nothing here. To change an algorithm, see
 | `tools/make_report.py` | Turns a study folder (`runs*.csv`, `paths/`, ...) into charts, tables, the shortlist and `report.pdf`. | a study folder |
 | `tools/report.py` | Turns CSV files into Markdown tables. | the CSV files |
 | `tools/check_parity.py` | Sends the same drive commands to both simulators, without Nav2, and compares lidar and path. | `sims.py` |
-| `tools/demo.sh` | Starts the demo: AdaptiveHybrid + NavFn on `demo_6` or `demo_10`, endless trips, Unity (or RViz). | `bringup.launch.py` |
+| `tools/demo.sh` | Starts the demo: AdaptiveHybrid (or another controller) + NavFn on `demo_6`, `demo_10` or `demo_dense`, endless trips, Unity (or RViz). | `bringup.launch.py` |
 | `tools/run_tests.sh` | Builds, then runs the ROS tests and the Unity tests. | the tests |
 | `tools/draw_code_maps.py` | Draws the diagrams of this page and of `CONTROLLERS.md`. Edit it when the code changes. | |
 | `bringup/test/test_scenario.py` | Lidar, clearance, movers, and that every map's goal is reachable. | `scenario.py` |
@@ -214,7 +215,7 @@ Editing that copy changes nothing here. To change an algorithm, see
 
 | File | What it is |
 |---|---|
-| `bringup/scenarios/*.json` | The maps: `thin`, `normal`, `dense`, `wall`, `pole`, `gap`, `cluster`, `moving`, `course`, the demo maps `demo_6` and `demo_10` (movers only), and the 8 levels `arena_p1_open` to `arena_p8_gauntlet` |
+| `bringup/scenarios/*.json` | The maps: `thin`, `normal`, `dense`, `wall`, `pole`, `gap`, `cluster`, `moving`, `course`, the demo maps `demo_6` and `demo_10` (movers only) and `demo_dense` (20 posts, 7 movers), and the 8 levels `arena_p1_open` to `arena_p8_gauntlet` |
 | `bringup/rviz/nav.rviz` | What RViz shows |
 | `bringup/setup.py` | Which files get installed, and the commands `adaptive` and `auto_goal` |
 | `bringup/setup.cfg`, `package.xml`, `resource/` | Standard ROS package files; the same in `terrain_navigation/`, `python_sim/` and `team_controllers/` |

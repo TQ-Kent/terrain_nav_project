@@ -183,7 +183,8 @@ The robot should drive in both windows. For another run, stop Play and the launc
 
 ### Run the demo
 
-`tools/demo.sh [6|10] [unity|python]` starts AdaptiveHybrid with NavFn on `demo_6` or `demo_10` and sends endless trips to random goals.
+`tools/demo.sh [6|10|dense] [unity|python] [controller]` starts AdaptiveHybrid (or the controller you name) with NavFn on `demo_6`, `demo_10` or `demo_dense` (20 posts and 7 movers) and sends endless trips to random goals.
+Without a map for the planner: `tools/demo.sh dense unity AdaptiveHybrid map:=false` (`map:=false` works with every launch; `tools/benchmark.py --no-map` measures it). NavFn then starts with an empty map of the same size and adds the walls and posts the lidar sees.
 With the Unity editor open it presses Play; otherwise press Play yourself. On screen: the mode (green RPP, amber WAIT, red VO, purple MPPI) and why,
 the NavFn plan (green line), the next 2 s of the command (yellow), the 3.5 m lidar range (blue), the robot's body and the radius it keeps free of movers, and a circle around each
 tracked mover at the size the robot estimates (red: the one that caused the mode, orange: the others; pale: where it will be in 2 s). The panel has the legend;

@@ -41,7 +41,10 @@ def _setup(context):
     if team:
         cfg['algorithm'].setdefault('RPP', {})['use_collision_detection'] = False   # or it aborts trips it is not driving
     scenario_file = scenario.path_of(arg('scenario'))
-    map_yaml = scenario.write_map(scenario.load(scenario_file), tempfile.mkdtemp(prefix='scenario_map_'))
+    world = scenario.load(scenario_file)
+    if arg('map') == 'false':
+        world = dict(world, boxes=[], circles=[])    # same size, all free: the planner has to find every wall with the lidar
+    map_yaml = scenario.write_map(world, tempfile.mkdtemp(prefix='scenario_map_'))
     base = os.path.join(get_package_share_directory('terrain_navigation'), 'config', 'nav2_params.yaml')
     params = nav_config.nav2_params(base, cfg)
     nav_config.default_algorithms(params, planner, controller)
@@ -101,6 +104,7 @@ def generate_launch_description():
             ('controller', 'RPP', 'DWB, RPP, MPPI, Graceful, or one of ' + ', '.join(nav_config.TEAM_CONTROLLERS)),
             ('rviz', 'true', 'open RViz'),
             ('nav', 'true', 'false = simulator only'),
+            ('map', 'true', 'false = the planner starts with an empty map and only knows what the lidar has seen'),
             ('adaptive', 'false', 'safety distance follows the free space (adaptive.py)'),
             ('auto_goal', 'false', "'true': drive to the map's own goal without a click; 'repeat': endless trips to random goals (the demo)"),
             ('set', '', 'comma-separated overrides of config/nav.yaml')]

@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# The demo: AdaptiveHybrid with NavFn drives endless trips among moving obstacles, with its decisions shown live.
+# The demo: a controller with NavFn drives endless trips among moving obstacles, with its decisions shown live.
 #   tools/demo.sh            6 movers in Unity (open the project in the Unity editor first)
 #   tools/demo.sh 10         10 movers
+#   tools/demo.sh dense      20 posts and 7 movers
 #   tools/demo.sh 6 python   Python simulator with RViz instead of Unity
+#   tools/demo.sh dense unity VO_TTC   another controller (default: AdaptiveHybrid)
+#   tools/demo.sh dense unity AdaptiveHybrid map:=false   anything after that goes to the launch: here the planner gets no map
 # Stop with Ctrl-C.
 set -eo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -10,7 +13,7 @@ map=demo_${1:-6}
 sim=${2:-unity}
 source /opt/ros/jazzy/setup.bash
 source "$root/ros2_ws/install/setup.bash"
-args=(scenario:=$map planner:=NavFn controller:=AdaptiveHybrid auto_goal:=repeat)
+args=(scenario:=$map planner:=NavFn controller:=${3:-AdaptiveHybrid} auto_goal:=repeat "${@:4}")
 
 if [ "$sim" = unity ]; then
     mkdir -p "$root/unity_project/Logs"

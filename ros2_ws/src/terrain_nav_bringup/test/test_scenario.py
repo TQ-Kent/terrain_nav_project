@@ -94,6 +94,15 @@ def test_shortest_route_reaches_the_goal():
     assert 3.9 < length < 4.2 and math.hypot(route[-1][0] - 4.0, route[-1][1]) < 0.1
 
 
+def test_dense_demo_map_can_be_crossed_and_its_movers_clear_the_posts():
+    s = scenario.load(os.path.join(os.path.dirname(__file__), '..', 'scenarios', 'demo_dense.json'))
+    for m in s['movers']:
+        for t in range(0, 60):
+            x, y = scenario.mover_position(m, t)
+            assert scenario.distance_to_obstacles(dict(s, movers=[]), 0.0, x, y) > m['r']
+    assert len(s['circles']) == 20 and len(s['movers']) == 7 and scenario.solvable(s)
+
+
 @pytest.mark.parametrize('name', ['demo_6', 'demo_10'])
 def test_demo_map_has_no_clear_edge_and_can_be_crossed(name):
     s = scenario.load(os.path.join(os.path.dirname(__file__), '..', 'scenarios', name + '.json'))
