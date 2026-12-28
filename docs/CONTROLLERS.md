@@ -24,7 +24,7 @@ Without `sim:=unity` the same command uses the Python simulator.
 ## Watching a controller decide
 
 `team_controllers/node.py` publishes `/team_controller/decision` at 10 Hz: the mode (`RPP`, `WAIT`, `VO`, `MPPI`; other controllers say `DRIVE`),
-the reason (AdaptiveHybrid only: the mover and its closest approach), the command, the next 2 s of that command, and the movers it tracks.
+the reason (AdaptiveHybrid only: the mover and its closest approach), the command, the next 2 s of that command, the movers it tracks, which of them caused the mode, and the robot radius it uses against movers.
 `ros2 topic echo /team_controller/decision` shows it; the demo (`tools/demo.sh`) draws it in Unity.
 
 ## Nav2's controllers
@@ -117,18 +117,21 @@ Nav2's recovery moves (spin, back up) have no effect on them.
 ### How they see moving obstacles
 
 They have no map. `scan_walls.py` keeps the lidar points (in the odom frame, so the robot's own motion does not move the walls) of the
-last 2 s. A point whose 8 cm cell was occupied in at least 70 % of those scans is *fixed*; an object whose points are mostly not
-fixed is *moving*. The fixed points are the walls: `walls(x, y)` is the distance to the nearest one. `tracker.py` groups the moving points
+last 2 s. A point is *moving* when two things hold: its 8 cm cell was occupied in less than 70 % of those scans (it is new there), and
+something shows that it arrived: an earlier beam passed through that spot, or a tracked mover is there. Everything else is *fixed*,
+also a wall that was only hidden until now. Neighbouring points are judged together. The fixed points are the walls: `walls(x, y)` is the distance to the nearest one. `tracker.py` groups the moving points
 and estimates each group's speed with a Kalman filter.
 
 ```python
-moving = self.walls.update(t, px, py)                       # node.py: which points are on something that moves
+# node.py: which points are on something that moves
+moving = self.walls.update(t, px, py, (lx, ly, yaw + scan.angle_min), reach, self.tracks)
 self.tracks = self.tracker.step(lx, ly, px[moving], py[moving], dt)
 ```
 
 What they still get that a real robot would have to earn: `/odom` is exact in both simulators (no drift), and Nav2's route
-(`/plan`) like every controller. Two limits of the method: a wall that was hidden behind a mover looks new for about a second
-and is then taken as moving, and a mover slower than about 0.05 m/s is taken as fixed. `PurePursuit` is the floor baseline: the
+(`/plan`) like every controller. Two limits of the method: a mover that has only ever driven straight away from
+the robot is taken as fixed (at the right place, until it turns), and so is a mover slower than about 0.05 m/s. Until 28 December 2026 every
+newly seen wall counted as moving, which gave about two false movers at any time on `course`; the December study used that older rule. `PurePursuit` is the floor baseline: the
 RPP steering with no obstacle slowdown at all, so it shows what the collision monitor alone achieves.
 
 ### AdaptiveHybrid (`adaptive_hybrid.py`)
@@ -147,6 +150,36 @@ elif t >= self.until:
 ```
 
 The behaviours are the teammate's `rpp.py`, `vo_ttc.py` and `mppi.py` (not Nav2's RPP and MPPI); WAIT is `(0, 0)`.
+
+Three things differ from the teammate's version since 28 December 2026 (the December study used the original):
+
+| Change | Why |
+|---|---|
+| The robot counts as a circle of 0.25 m against movers (was 0.17 m; walls keep 0.17 m, or doorways would close) | Its rear corners reach 0.25 m from the wheel axle |
+| WAIT only if driving straight on at full speed would bring a mover ahead within 0.20 m (`driving_on_is_too_close`) | The old rule waited for every mover that would be in a wide box ahead, also one that had already passed |
+| VO drives instead of RPP when a wall is closer than 0.65 m (`NARROW`) | RPP brakes for walls there and can stop in a doorway |
+
+Together with the new moving-point rule above, in the Python simulator with NavFn (28 December 2026, same seeds before and after):
+
+| Trips | Reached | Trips with contact | Mean time |
+|---|---|---|---|
+| 4 maps, seeds 1-10: before | 40/40 | 0 | 30.6 s |
+| 4 maps, seeds 1-10: after | 40/40 | 1 (`course`) | 26.1 s |
+| `course`, seeds 1-30: before | 30/30 | 0 | 30.0 s |
+| `course`, seeds 1-30: after | 30/30 | 1 | 30.2 s |
+
+Faster on the three open maps, equal on `course`. In both contacts VO crossed just ahead of a slow mover, the robot stood still beside its lane
+and the mover touched its rear. **Not solved**, and too few trips to say whether it is more or less common than before.
+
+In Unity, both versions in turn on the same day (`course` seeds 102 and 104, 5 times each, chosen because they had failed before; `demo_6` seeds 1-5):
+
+| Trips | Reached | Trips with contact | Mean time of the trips that arrived |
+|---|---|---|---|
+| `course`: before | 8/10 | 3 | 43.5 s |
+| `course`: after | 9/10 | 1 | 26.0 s |
+| `demo_6`: before | 5/5 | 0 | 19.1 s |
+| `demo_6`: after | 5/5 | 0 | 14.7 s |
+
 **Good:** most clean trips with movers in our test. **Weak:** slowest.
 
 ### VO / TTC (`vo_ttc.py`)
@@ -214,7 +247,8 @@ python3 tools/check_against_teammate.py
 ```
 
 It runs the teammate's code (from their files in `others/`, not in git) and ours on the same 1500 random situations and
-compares the commands. It does not check what is ours: reading the sensors and telling fixed from moving points (`scan_walls.py`). The controller files themselves have not changed since this check.
+compares the commands. It does not check what is ours: reading the sensors and telling fixed from moving points (`scan_walls.py`). For AdaptiveHybrid it
+switches our three changes (above) off first; everything else must still be the teammate's code.
 
 ## Switching while driving
 

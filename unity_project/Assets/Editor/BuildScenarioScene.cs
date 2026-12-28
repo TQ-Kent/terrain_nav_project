@@ -38,7 +38,7 @@ namespace TerrainNavigation.EditorTools
 
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.shadows = LightShadows.Soft;
+            sun.shadows = LightShadows.None;   // seen from above, shadows look like walls
             sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
             // straight down, ROS +x (Unity +z) up on screen

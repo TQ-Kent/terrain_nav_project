@@ -19,5 +19,5 @@ VO dodge, WAIT, RPP cruise and MPPI "unstuck". Our part is **MPPI**.
 - Scenes are changed through the Unity Editor or `BuildScenarioScene.cs`.
 - Keep the code simple; update the docs in the same change.
 - `unity_project/Assets/PlantSite/` and the team's PDF reports are never committed (public repo).
-- AdaptiveHybrid's behaviour and thresholds are not changed yet; the team's improvement plan is tested later with its protocol
+- AdaptiveHybrid has three changes since 28 December ([CONTROLLERS.md](CONTROLLERS.md)); the team's improvement plan is tested later with its protocol
   (Python seeds 1-10, then 1-30, then Unity 101-110; paired; 0 contacts and a lower time).

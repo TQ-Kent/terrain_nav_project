@@ -259,12 +259,12 @@ def ideas():
 
 def hybrid_modes():
     p = Page('AdaptiveHybrid: which behaviour drives', 1400, 800)
-    p.box(470, 300, 460, 150, 'RPP (default)', ['follow the route'])
+    p.box(470, 300, 460, 150, 'RPP (default)', ['follow the route', 'VO drives instead near a wall (0.65 m)'])
     p.box(40, 100, 420, 150, 'VO', ['dodge, may reverse', 'held for 1.0 s'])
     p.box(940, 100, 420, 150, 'WAIT', ['stop', 'held for 0.3 s'])
     p.box(470, 620, 460, 130, 'MPPI', ['get unstuck', 'held for 2.5 s'])
     p.arrow([(520, 300), (320, 250)], 'mover faster than 0.8 m/s,\nor on a collision course', (290, 320))
-    p.arrow([(880, 300), (1080, 250)], 'slow mover will\ncross just ahead', (1110, 320))
+    p.arrow([(880, 300), (1080, 250)], 'driving on would come\ntoo close to a slow mover', (1110, 320))
     p.arrow([(940, 140), (460, 140)], 'VO overrides WAIT', (700, 115))
     p.arrow([(700, 450), (700, 620)], 'barely moving for\n2 control steps', (700, 535))
     p.arrow([(470, 660), (240, 660), (240, 440), (470, 440)], '', None)

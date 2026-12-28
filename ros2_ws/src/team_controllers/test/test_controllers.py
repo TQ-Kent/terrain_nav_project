@@ -47,3 +47,22 @@ def test_tracker_learns_the_speed_of_a_moving_obstacle():
         y = 1.0 - 0.05 * i                        # 0.5 m/s at 10 scans a second
         tracks = tracker.step(0.0, 0.0, np.array([3.0, 3.0, 3.0]), np.array([y - 0.1, y, y + 0.1]), 0.1)
     assert len(tracks) == 1 and abs(tracks[0].vy + 0.5) < 0.1
+
+
+def test_hybrid_uses_the_whole_body_against_movers_but_not_against_walls():
+    hybrid = CONTROLLERS['AdaptiveHybrid'](Walls(np.full((200, 400), 1.0), -5.0, -5.0), 0.5, 1.5)
+    crosser = [moving(0.6, 0.0, 0.0, 0.5)]
+    for part in (hybrid, hybrid.rpp, hybrid.vo, hybrid.mppi):
+        assert abs(part.gap(0.0, 0.0, [], 0.0) - (1.0 - 0.17)) < 1e-9
+        assert abs(part.gap(0.0, 0.0, crosser, 0.0) - (0.6 - crosser[0].r - 0.25)) < 1e-9
+
+
+def test_hybrid_waits_only_for_a_mover_it_would_meet():
+    assert run('AdaptiveHybrid', [moving(1.2, -0.5, 0.0, 0.2)])[0].mode == 'WAIT'     # enters the lane as the robot arrives
+    assert run('AdaptiveHybrid', [moving(2.0, 0.8, 0.0, 0.2)])[0].mode == 'RPP'       # has passed and moves away
+
+
+def test_hybrid_lets_vo_drive_close_to_a_wall():
+    hybrid = CONTROLLERS['AdaptiveHybrid'](Walls(np.full((200, 400), 0.4), -5.0, -5.0), 0.5, 1.5)
+    hybrid.step(0.0, (0.0, 0.0, 0.0), (0.0, 0.0), [], [(0.0, 0.0), (5.0, 0.0)])
+    assert hybrid.trigger == 'narrow place'

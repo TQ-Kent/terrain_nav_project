@@ -69,9 +69,9 @@ cannot tell which one it is talking to.
 
 | File | What it does |
 |---|---|
-| `Unity/Scripts/Demo/DecisionView.cs` | Draws the plan, the command's next 2 s, mover predictions and the lidar range from `/plan` and `/team_controller/decision`; moves the goal disc on `/demo/goal`. | `node.py` |
-| `Unity/Scripts/Demo/DemoHud.cs` | The panel: mode and reason, Pause/Resume, Speed, Restart. | `DecisionView.cs`, `ScenarioLoader.cs` |
-| `Unity/Scripts/Scenario/ScenarioLoader.cs` | On Play, reads the same map file and builds boxes, poles (red if unmapped), moving obstacles and their tracks, and the goal marker; sizes the floor, frames the camera so the robot drives left to right, and shows the map name; `Restart()` puts the robot and movers back at the start. ROS (x, y) is Unity (z = x, x = -y). |
+| `Unity/Scripts/Demo/DecisionView.cs` | Draws the plan, the command's next 2 s, each tracked mover at its estimated size (now and in 2 s), the robot's body and safety radius, and the lidar range, from `/plan` and `/team_controller/decision`; moves the goal disc on `/demo/goal`. | `node.py` |
+| `Unity/Scripts/Demo/DemoHud.cs` | The panel left of the map: mode and reason, Pause/Resume, Speed, Restart, legend. | `DecisionView.cs`, `ScenarioLoader.cs` |
+| `Unity/Scripts/Scenario/ScenarioLoader.cs` | On Play, reads the same map file and builds boxes, poles (red if unmapped), moving obstacles and their tracks, and the goal marker; sizes the floor, frames the camera so the robot drives left to right, and keeps the left of the screen free for the panel; `Restart()` puts the robot and movers back at the start. ROS (x, y) is Unity (z = x, x = -y). |
 | `Unity/Scripts/Kinematics/AGVController.cs` | Turns `/cmd_vel` into left and right wheel speeds. Stops after 0.5 s without a command. |
 | `Unity/Scripts/Sensors/LaserScanSensor.cs` | The lidar: casts 360 rays and publishes `/scan`, and draws its 3.5 m range as a blue ring in the Scene view. |
 | `Unity/Scripts/Kinematics/ROSTransformTreePublisher.cs` | Publishes where the robot and its parts are (`/tf`) and its speed (`/odom`). |
@@ -109,7 +109,7 @@ standard behaviour tree. The launch also starts Nav2's path `smoother_server`, w
 | `bringup/terrain_nav_bringup/adaptive.py` | Optional (`adaptive:=true`). Reads `/scan`; `radius_for()` picks the safety margin and sends it to the local costmap. |
 | `team_controllers/team_controllers/node.py` | Optional (`controller:=` one of the five below). Reads `/plan`, `/scan`, `/odom`; drives instead of Nav2's controller; publishes `/team_controller/decision` for the demo. |
 | `team_controllers/team_controllers/common.py`, `tracker.py` | What they share: route point, the room around the robot; the lidar tracker of moving obstacles. |
-| `team_controllers/team_controllers/scan_walls.py` | Walls and moving points from the lidar alone (points that stay in place are walls); replaces a map. |
+| `team_controllers/team_controllers/scan_walls.py` | Walls and moving points from the lidar alone (points that arrived where it was empty are moving, the rest are walls); replaces a map. |
 | `team_controllers/team_controllers/pure_pursuit.py` | The floor baseline: RPP steering that never slows for anything. |
 | `team_controllers/team_controllers/rpp.py`, `vo_ttc.py`, `mppi.py` | Follow the route; dodge; random-sampling search. |
 | `team_controllers/team_controllers/stop_wait.py`, `vfh.py`, `apf.py` | Stop for movers; pick a free direction; potential field. |
@@ -204,8 +204,8 @@ Editing that copy changes nothing here. To change an algorithm, see
 | `ros2_ws/src/python_sim/test/test_sim.py` | RViz gets every obstacle and the goal. | `sim.py` |
 | `bringup/test/test_auto_goal.py` | The goal is taken from the map file; a random goal is free and far from the last. | `auto_goal.py` |
 | `bringup/test/test_adaptive.py` | The safety margin rule. | `adaptive.py` |
-| `team_controllers/test/test_controllers.py` | The mode choice, the tracker, and that each controller heads for the goal. | `team_controllers/` |
-| `team_controllers/test/test_scan_walls.py` | A wall stays fixed and a crossing circle (0.15 and 0.5 m/s) is found moving. | `team_controllers/` |
+| `team_controllers/test/test_controllers.py` | The mode choice (dodge, wait, narrow places), the robot radius against movers, the tracker, and that each controller heads for the goal. | `team_controllers/` |
+| `team_controllers/test/test_scan_walls.py` | A wall stays fixed, also when a mover hid it; a circle that crosses, drives away or passes a wall is found moving. | `team_controllers/` |
 | `team_controllers/test/test_mppi_doorway.py` | MPPI alone drives through a 0.80 m doorway (true map, no movers) without touching a wall. | `team_controllers/` |
 | `Unity/Tests/EditMode/CoreTests.cs` | Time and coordinate conversion, and that Unity can read every map file. | |
 | `Unity/Tests/EditMode/TerrainNav.Tests.asmdef` | Setup for the Unity tests. | |

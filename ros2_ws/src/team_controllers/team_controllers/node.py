@@ -75,7 +75,8 @@ class ControllerNode(Node):
         ok = np.isfinite(ranges) & (ranges > scan.range_min) & (ranges < scan.range_max)
         px, py = lx + ranges[ok] * np.cos(angles[ok]), ly + ranges[ok] * np.sin(angles[ok])
         # shortcut: /odom is exact in both simulators; a real robot's would drift
-        moving = self.walls.update(t, px, py)
+        reach = np.where(ranges < scan.range_max, ranges, scan.range_max)   # nothing hit (inf): empty up to the maximum
+        moving = self.walls.update(t, px, py, (lx, ly, yaw + scan.angle_min), reach, self.tracks)
         dt = DT if self.scan_time is None else max(0.01, t - self.scan_time)
         self.scan_time = t
         self.tracks = self.tracker.step(lx, ly, px[moving], py[moving], dt)
@@ -97,6 +98,7 @@ class ControllerNode(Node):
     def publish_decision(self, x, y, yaw, command):
         """What the robot is doing and why, as JSON (Unity's JsonUtility cannot read nested lists, so points are flat)."""
         v, w = command.linear.x, command.angular.z
+        cause = getattr(self.controller, 'cause', None)
         local = []
         for _ in range(10):   # shortcut: the command held for 2 s, not the controller's own plan
             yaw += w * 0.2
@@ -104,7 +106,8 @@ class ControllerNode(Node):
             local += [round(x, 3), round(y, 3)]
         self.decision.publish(String(data=json.dumps({
             'mode': getattr(self.controller, 'mode', 'DRIVE'), 'trigger': getattr(self.controller, 'trigger', ''),
-            'v': round(v, 3), 'w': round(w, 3), 'local': local,
+            'v': round(v, 3), 'w': round(w, 3), 'local': local, 'mover_radius': self.controller.mover_radius,
+            'cause': next((i for i, t in enumerate(self.tracks) if t is cause), -1),   # which track, -1 = none
             'tracks': [{'x': round(t.x, 3), 'y': round(t.y, 3), 'vx': round(t.vx, 3), 'vy': round(t.vy, 3), 'r': round(t.r, 3)}
                        for t in self.tracks]})))
 

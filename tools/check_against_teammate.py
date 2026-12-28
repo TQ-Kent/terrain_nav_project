@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from team_controllers.common import Walls
+from team_controllers.common import R_ROB, Walls
 from team_controllers.node import CONTROLLERS
 from team_controllers.tracker import Tracker
 
@@ -76,6 +76,9 @@ def compare(name, seed=1):
         walls, wps = random_world(rng)
         v_max, w_max = (0.7, 1.82) if episode % 2 else (0.5, 1.5)
         ours = CONTROLLERS[name](walls, v_max, w_max)
+        if name == 'AdaptiveHybrid':
+            ours.use_mover_radius(R_ROB)     # switch our three changes off: the rest must be the teammate's code
+            ours.must_wait, ours.narrow = ours.crosses_ahead, 0.0
         ns, body = their_code(name)
         vfh_ang = np.linspace(-math.pi, math.pi, 72, endpoint=False)
         ns.update(v_max=v_max, w_max=w_max, wps=wps, rng=np.random.default_rng(42), hm='RPP', h_until=0.0,

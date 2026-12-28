@@ -125,7 +125,7 @@ While it runs, the launch output shows each new radius. With `--adaptive`, the n
 `ros2_ws/src/team_controllers/` shows the other way to add a controller, without C++ ([how they decide](CONTROLLERS.md)).
 With `controller:=VO_TTC` (or `AdaptiveHybrid`, `StopWait`, `VFH`, `APF`, and the floor baseline `PurePursuit`), Nav2 still plans and decides when the goal is
 reached, but its controller's commands are sent nowhere and our node drives. The velocity smoother and collision monitor
-stay in place. Nav2's recovery moves (spin, back up) have no effect. The node sees the world only through the lidar and `/odom` (`scan_walls.py`: points that stay in place are walls, the rest are tracked as moving obstacles); it uses no map and no simulator position.
+stay in place. Nav2's recovery moves (spin, back up) have no effect. The node sees the world only through the lidar and `/odom` (`scan_walls.py`: points that arrived where it was empty are tracked as moving obstacles, the rest are walls); it uses no map and no simulator position.
 
 ```bash
 python3 tools/benchmark.py --planner Smac2D --controller VO_TTC --scenario moving --trials 4 --out results/vo.csv
@@ -185,7 +185,9 @@ The robot should drive in both windows. For another run, stop Play and the launc
 
 `tools/demo.sh [6|10] [unity|python]` starts AdaptiveHybrid with NavFn on `demo_6` or `demo_10` and sends endless trips to random goals.
 With the Unity editor open it presses Play; otherwise press Play yourself. On screen: the mode (green RPP, amber WAIT, red VO, purple MPPI) and why,
-the NavFn plan (green line), the next 2 s of the command (yellow), where each tracked mover will be in 3 s (red), the 3.5 m lidar range (blue).
+the NavFn plan (green line), the next 2 s of the command (yellow), the 3.5 m lidar range (blue), the robot's body and the radius it keeps free of movers, and a circle around each
+tracked mover at the size the robot estimates (red: the one that caused the mode, orange: the others; pale: where it will be in 2 s). The panel has the legend;
+if it is cut off, set the Game view's Scale to 1x or enlarge the view.
 **Pause** sets `Time.timeScale` to 0 (Unity's `/clock` stops, so Nav2 and the controller stop too); **Speed** halves the time; **Restart** puts the robot and
 movers back at the start and sends a new goal. Restart makes `/odom` jump, so for about 2 s the controller may mistake walls for movers.
 To add a demo map, copy `demo_6.json`, keep rails sweeping wall to wall, and run `pytest bringup/test/test_scenario.py`.

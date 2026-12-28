@@ -11,6 +11,7 @@ import numpy as np
 from terrain_nav_bringup import scenario
 
 R_ROB = 0.17          # m, robot radius the teammate used
+R_BODY = 0.25         # m, from the wheel axle to the rear corners: a circle that holds the whole body
 A_MAX = 1.5           # m/s^2
 DT = 0.10             # s, control period
 GOAL_TOL = 0.30       # m, "not there yet"
@@ -77,6 +78,8 @@ class Walls:
 class Controller:
     """Base class: every controller has step(t, pose, vel, tracks, wps) -> (speed, turn rate)."""
 
+    mover_radius = R_ROB   # the robot's radius against moving obstacles; walls always use R_ROB (docs/MPPI.md: 0.25 froze more)
+
     def __init__(self, walls, v_max, w_max):
         self.walls, self.v_max, self.w_max = walls, v_max, w_max
 
@@ -86,5 +89,5 @@ class Controller:
         for tr in tracks:
             ox = tr.x + (tr.vx * tp if predict else 0.0)
             oy = tr.y + (tr.vy * tp if predict else 0.0)
-            md = np.minimum(md, np.hypot(rx - ox, ry - oy) - tr.r - R_ROB)
+            md = np.minimum(md, np.hypot(rx - ox, ry - oy) - tr.r - self.mover_radius)
         return md

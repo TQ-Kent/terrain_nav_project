@@ -28,6 +28,7 @@ namespace TerrainNavigation.Scenarios
             public Mover[] movers = new Mover[0];
         }
 
+        public const float PanelWidth = 260f;   // pixels on the left that the demo panel uses; the map is drawn beside it
         const float Height = 1f;
         const float MoveThreshold = 0.05f;   // movers start once the robot has travelled this far
 
@@ -37,7 +38,7 @@ namespace TerrainNavigation.Scenarios
         public Material moverMaterial;
 
         Data m_Data;
-        string m_Title;
+        public string Title { get; private set; } = "";   // the map's name, shown in the demo panel
         Rigidbody[] m_Movers;
         Vector3 m_Start;
         Quaternion m_StartRotation;
@@ -70,7 +71,7 @@ namespace TerrainNavigation.Scenarios
             var path = ScenarioPath(defaultScenario);
             m_Data = JsonUtility.FromJson<Data>(File.ReadAllText(path));
             Debug.Log($"ScenarioLoader: {Path.GetFullPath(path)}");
-            m_Title = Path.GetFileNameWithoutExtension(path);
+            Title = Path.GetFileNameWithoutExtension(path);
 
             foreach (var b in m_Data.boxes)
             {
@@ -112,13 +113,6 @@ namespace TerrainNavigation.Scenarios
             line.transform.localScale = new Vector3(0.05f, 0.005f, Vector3.Distance(from, to));
         }
 
-        void OnGUI()
-        {
-            if (m_Title == null) return;
-            var size = GUI.skin.box.CalcSize(new GUIContent(m_Title));
-            GUI.Box(new Rect(10f, Screen.height - size.y - 14f, size.x + 16f, size.y + 4f), m_Title);
-        }
-
         // The floor in the scene is 30 x 30 m around the start; long maps would let the robot drive off it.
         static void FitGround(Bounds2D b)
         {
@@ -134,9 +128,11 @@ namespace TerrainNavigation.Scenarios
         {
             var camera = Camera.main;
             if (camera == null || !camera.orthographic) return;
+            var panel = Mathf.Min(PanelWidth / Screen.width, 0.5f);
+            camera.rect = new Rect(panel, 0f, 1f - panel, 1f);
             var centre = ToUnity((b.x_min + b.x_max) / 2f, (b.y_min + b.y_max) / 2f, camera.transform.position.y);
             camera.transform.SetPositionAndRotation(centre, Quaternion.Euler(90f, -90f, 0f));
-            camera.orthographicSize = Mathf.Max((b.y_max - b.y_min) / 2f, (b.x_max - b.x_min) / 2f / camera.aspect) + 1.5f;   // room for the on-screen panels
+            camera.orthographicSize = Mathf.Max((b.y_max - b.y_min) / 2f, (b.x_max - b.x_min) / 2f / camera.aspect) + 0.4f;
         }
 
         GameObject Make(PrimitiveType type, string name, Vector3 position, Material material)
