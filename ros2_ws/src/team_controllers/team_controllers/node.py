@@ -36,6 +36,15 @@ def seconds(stamp):
     return stamp.sec + stamp.nanosec * 1e-9
 
 
+def pose_at(odom, t):
+    """Where the robot was at time t: the nearest /odom pose, moved on with its speed and turn rate.
+
+    Unity's /odom is up to 0.07 s away from a scan. Without this, walls seem to move while the robot turns."""
+    t0, x, y, yaw, v, w = min(odom, key=lambda o: abs(o[0] - t))
+    dt = t - t0
+    return x + v * math.cos(yaw) * dt, y + v * math.sin(yaw) * dt, yaw + w * dt
+
+
 class ControllerNode(Node):
     def __init__(self):
         super().__init__('team_controller')
@@ -67,8 +76,7 @@ class ControllerNode(Node):
         if not self.odom:
             return
         t = seconds(scan.header.stamp)
-        # where the robot was when the scan was taken, or walls would seem to move while it turns
-        _, x, y, yaw, _, _ = min(self.odom, key=lambda o: abs(o[0] - t))
+        x, y, yaw = pose_at(self.odom, t)
         lx, ly = x + scenario.LIDAR_X * math.cos(yaw), y + scenario.LIDAR_X * math.sin(yaw)
         ranges = np.asarray(scan.ranges, dtype=float)
         angles = yaw + scan.angle_min + np.arange(len(ranges)) * scan.angle_increment

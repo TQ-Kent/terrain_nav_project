@@ -1,7 +1,7 @@
 import numpy as np
 
 from team_controllers.common import Walls
-from team_controllers.node import CONTROLLERS
+from team_controllers.node import CONTROLLERS, pose_at
 from team_controllers.tracker import Tracker, TrackedObs
 from terrain_nav_bringup import nav_config
 
@@ -66,3 +66,9 @@ def test_hybrid_lets_vo_drive_close_to_a_wall():
     hybrid = CONTROLLERS['AdaptiveHybrid'](Walls(np.full((200, 400), 0.4), -5.0, -5.0), 0.5, 1.5)
     hybrid.step(0.0, (0.0, 0.0, 0.0), (0.0, 0.0), [], [(0.0, 0.0), (5.0, 0.0)])
     assert hybrid.trigger == 'narrow place'
+
+
+def test_pose_at_scan_time_includes_the_motion_since_the_last_odom():
+    odom = [(1.0, 0.0, 0.0, 0.0, 0.5, 1.0), (1.05, 0.025, 0.0, 0.05, 0.5, 1.0)]     # 0.5 m/s, turning 1 rad/s
+    x, _, yaw = pose_at(odom, 1.10)
+    assert abs(x - 0.05) < 1e-3 and abs(yaw - 0.10) < 1e-9

@@ -128,6 +128,18 @@ moving = self.walls.update(t, px, py, (lx, ly, yaw + scan.angle_min), reach, sel
 self.tracks = self.tracker.step(lx, ly, px[moving], py[moving], dt)
 ```
 
+The points are placed with the robot's pose **at the time of the scan** (`pose_at` in `node.py`): the nearest `/odom` pose, moved on with its speed and turn rate.
+In Unity that pose is up to 0.07 s away from the scan. Until 28 December 2026 it was used as it was, so walls seemed to move while the robot turned. The Python simulator
+sends both at the same moment and never showed this. Unity, `course` seeds 102 and 104, 5 trips each, both versions in turn:
+
+| | Before | After |
+|---|---|---|
+| False movers per cycle | 2.49 | 0.43 |
+| ... of these faster than 0.12 m/s, so that VO or WAIT can react | 0.99 | 0.09 |
+| Share of cycles in VO | 51 % | 26 % |
+| Reached / trips with contact | 9/10, 0 | 10/10, 0 |
+| Mean time of the trips that arrived | 26.9 s | 27.5 s |
+
 What they still get that a real robot would have to earn: `/odom` is exact in both simulators (no drift), and Nav2's route
 (`/plan`) like every controller. Two limits of the method: a mover that has only ever driven straight away from
 the robot is taken as fixed (at the right place, until it turns), and so is a mover slower than about 0.05 m/s. Until 28 December 2026 every
