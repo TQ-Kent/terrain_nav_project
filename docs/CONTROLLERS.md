@@ -10,6 +10,7 @@ to drive and how fast to turn. This page explains every controller in the projec
 | `DWB`, `RPP`, `MPPI`, `Graceful` | Nav2 (installed with ROS 2) | No |
 | `AdaptiveHybrid`, `VO_TTC`, `StopWait` | our teammate, `ros2_ws/src/team_controllers/` | Yes |
 | `VFH`, `APF` | our teammate, `ros2_ws/src/team_controllers/` | No |
+| `Swerve` | ours, `ros2_ws/src/team_controllers/`; not part of the study | Yes |
 
 ## Run one in Unity
 
@@ -23,8 +24,8 @@ Without `sim:=unity` the same command uses the Python simulator.
 
 ## Watching a controller decide
 
-`team_controllers/node.py` publishes `/team_controller/decision` at 10 Hz: the mode (`RPP`, `WAIT`, `VO`, `MPPI`; other controllers say `DRIVE`),
-the reason (AdaptiveHybrid only: the mover and its closest approach), the command, the next 2 s of that command, the movers it tracks, which of them caused the mode, and the robot radius it uses against movers.
+`team_controllers/node.py` publishes `/team_controller/decision` at 10 Hz: the mode (AdaptiveHybrid: `RPP`, `WAIT`, `VO`, `MPPI`; Swerve: `CRUISE`, `SWERVE`, `STOP`; other controllers say `DRIVE`),
+the reason (AdaptiveHybrid: the mover and its closest approach; Swerve: how far beside the plan), the command, the next 2 s of that command (Swerve: the 4 s path it chose), the movers it tracks, which of them caused the mode, and the robot radius it uses against movers.
 `ros2 topic echo /team_controller/decision` shows it; the demo (`tools/demo.sh`) draws it in Unity.
 
 ## Nav2's controllers
@@ -249,6 +250,75 @@ if math.hypot(fx, fy) < 0.08:     # pull and push cancel: the robot stops
 ```
 
 **Weak:** that line is the classic trap, for example in front of a narrow gap.
+
+## Swerve: one smooth curve (`swerve.py`)
+
+AdaptiveHybrid is jerky for three reasons: VO picks one command from a coarse grid ten times a second and forgets the last one, WAIT and RPP can stop the robot
+dead, and each change of mode is a jump. Swerve has no separate behaviours. Ten times a second it:
+
+1. makes 150 tries: 15 lines beside Nav2's plan (up to 1.5 m left or right) x 5 speeds x 2 ways to turn towards the line (gentle, sharp);
+2. simulates each one 4 s ahead, with limits on how fast speed and turn may change, and with every mover where it will be by then;
+3. adds up what each one costs and sends the first command of the cheapest:
+
+```python
+danger = np.where(room < TOO_CLOSE, 25.0 + 100.0 * np.maximum(0.0, TOO_CLOSE - room),   # a hit
+                  np.where(room < COMFORT, 6.0 * (COMFORT - room) ** 2, 0.0))           # close
+cost += danger / (1.0 + 0.4 * later)                 # the further ahead, the less certain
+cost += 0.4 * np.abs(dw) + 0.05 * np.abs(w) * dt     # a change of turn: this makes it smooth
+cost += 2.5 * (s[-1] - s[nearest(line, x, y)])       # what is left of the route
+```
+
+There is no WAIT. Speed 0 is one of the tries, so it stops only when that is cheaper than every way around. Movers get a radius of 0.30 m plus 0.08 m, because the
+collision monitor stops the robot when one comes within about 0.235 m. **Weak:** it assumes that movers keep their speed and direction, so one that turns back at
+the end of its rail can surprise it. One step takes about 11 ms (AdaptiveHybrid 1 ms); the cycle is 100 ms.
+
+**Dodging too late (fixed for a mover in plain sight, 28 December 2026).** In a recorded Unity trip Swerve began to dodge an oncoming mover to the right in time. 0.4 s later Nav2 planned again, around the mover on the left, because it treats a mover as a fixed obstacle.
+Swerve measures its tries from Nav2's route, so it changed sides, braked, and changed back a second later. Now:
+- `choose_route` keeps the old route when the new one passes a mover within 3 m on the other side than the dodge that has begun (not when a wall blocks the old route or the goal changes);
+- `KEEP_PATH` makes a path that differs from the last chosen one cost a little more.
+
+Always keeping the old route near movers was tried too: much worse for hidden movers (contacts in 21 of 30 cases instead of 3).
+
+**A mover that appears late (better, not solved).** When an oncoming mover passed behind a crossing one, the tracker saw both as one object with a wrong speed for up to 2 s.
+- `split_at_hollows` in `tracker.py` cuts a group of lidar points where it has a hollow: a round object bulges towards the lidar, two side by side leave a hollow between them. Only Swerve uses it (`split_movers`); the teammate's controllers keep the original tracker.
+- The sharp paths may change their turn three times as fast (`EMERGENCY_TURN_CHANGE`) and cost 0.5 extra, so the gentle ones win whenever they are good enough.
+
+Offline simulation, seeds not used for tuning. "First fix" is the tracker split and the sharp paths, "both" adds the choice of side:
+
+| Case | Version | Trips | With contact | Median smallest gap | Turn per metre |
+|---|---|---|---|---|---|
+| oncoming mover in plain sight, plan changes sides | first fix | 25 | 1 | 0.28 m | 0.92 |
+| | both | 25 | 0 | 0.49 m | 0.65 |
+| oncoming mover hidden until 1.3-2.3 m away | before | 40 | 19 | 0.02 m | 0.94 |
+| | first fix | 40 | 14 | 0.09 m | 1.15 |
+| the same, 25 of those trips | first fix | 25 | 8 | 0.10 m | 1.10 |
+| | both | 25 | 9 | 0.21 m | 1.02 |
+| `demo_10`, `demo_dense`, `course`, plan changes sides | first fix | 27 (25 reached) | 2 | - | - |
+| | both | 27 (27 reached) | 3 | - | - |
+
+**Swerve against AdaptiveHybrid**, NavFn, the same trips for both, Swerve *before* the two changes above:
+
+| | Trips | Reached | With contact | Time | Standing still | Turn change (rad/s per s) |
+|---|---|---|---|---|---|---|
+| Unity: AdaptiveHybrid | 15 | 15 | 2 | 27.2 s | 2.0 s | 0.67 |
+| Unity: Swerve | 15 | 15 | 2 | 26.5 s | 1.1 s | 0.56 |
+| Python: AdaptiveHybrid | 30 | 29 | 3 | 31.8 s | 4.1 s | 0.45 |
+| Python: Swerve | 30 | 30 | 3 | 27.7 s | 0.9 s | 0.38 |
+
+Swerve is smoother and stands still less. It is not shown to be safer: the contacts are equal, and few.
+
+**After both changes**, Unity, `demo_10` and `demo_dense`, seeds 1-5 each, the same 10 trips for every row:
+
+| | Reached | With contact | Time | Standing still | Turn per metre |
+|---|---|---|---|---|---|
+| AdaptiveHybrid | 10 | 1 | 28.3 s | 2.4 s | 1.87 |
+| Swerve, before | 10 | 2 | 28.5 s | 1.3 s | 1.35 |
+| Swerve, first fix only | 9 | 4 | 27.5 s | 3.4 s | 1.55 |
+| **Swerve, both** | **10** | **0** | **25.3 s** | **0.4 s** | **1.20** |
+
+On `course` (doorway, Unity, seeds 1-5) nothing changed for the worse: 5 of 5 reached, 0 contacts, 22.5 s (before: 5, 0, 22.4 s; AdaptiveHybrid: 5, 1, 25.2 s).
+
+Ten trips are few, and the problem was found on some of these same trips, so this shows that the late dodge is gone, not that Swerve is safe. Still open: a mover hidden until the last moment, and one that turns back at the end of its rail beside the goal.
 
 ## What has been measured
 

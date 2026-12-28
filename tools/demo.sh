@@ -4,8 +4,8 @@
 #   tools/demo.sh 10         10 movers
 #   tools/demo.sh dense      20 posts and 7 movers
 #   tools/demo.sh 6 python   Python simulator with RViz instead of Unity
-#   tools/demo.sh dense unity VO_TTC   another controller (default: AdaptiveHybrid)
-#   tools/demo.sh dense unity AdaptiveHybrid map:=false   anything after that goes to the launch: here the planner gets no map
+#   tools/demo.sh dense unity Swerve   another controller (default: AdaptiveHybrid)
+#   tools/demo.sh dense unity Swerve map:=false   anything after that goes to the launch: here the planner gets no map
 # Stop with Ctrl-C.
 set -eo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)

@@ -107,12 +107,13 @@ standard behaviour tree. The launch also starts Nav2's path `smoother_server`, w
 |---|---|
 | `bringup/terrain_nav_bringup/auto_goal.py` | Optional (`auto_goal:=true`). Waits for the lidar and Nav2, then sends the map's `goal` once. With `auto_goal:=repeat` (the demo) it picks a new random goal after every trip, publishes it on `/demo/goal`, and starts a new trip on `/demo/restart`. |
 | `bringup/terrain_nav_bringup/adaptive.py` | Optional (`adaptive:=true`). Reads `/scan`; `radius_for()` picks the safety margin and sends it to the local costmap. |
-| `team_controllers/team_controllers/node.py` | Optional (`controller:=` one of the five below). Reads `/plan`, `/scan`, `/odom`; drives instead of Nav2's controller; publishes `/team_controller/decision` for the demo. |
-| `team_controllers/team_controllers/common.py`, `tracker.py` | What they share: route point, the room around the robot; the lidar tracker of moving obstacles. |
+| `team_controllers/team_controllers/node.py` | Optional (`controller:=` one of those below). Reads `/plan`, `/scan`, `/odom`; drives instead of Nav2's controller; publishes `/team_controller/decision` for the demo. |
+| `team_controllers/team_controllers/common.py`, `tracker.py` | What they share: route point, the room around the robot; the lidar tracker of moving obstacles, which can also tell two touching movers apart (used by Swerve). |
 | `team_controllers/team_controllers/scan_walls.py` | Walls and moving points from the lidar alone (points that arrived where it was empty are moving, the rest are walls); replaces a map. |
 | `team_controllers/team_controllers/pure_pursuit.py` | The floor baseline: RPP steering that never slows for anything. |
 | `team_controllers/team_controllers/rpp.py`, `vo_ttc.py`, `mppi.py` | Follow the route; dodge; random-sampling search. |
 | `team_controllers/team_controllers/stop_wait.py`, `vfh.py`, `apf.py` | Stop for movers; pick a free direction; potential field. |
+| `team_controllers/team_controllers/swerve.py` | Ours: tries 150 paths beside the plan and takes the cheapest smooth one. |
 | `team_controllers/team_controllers/adaptive_hybrid.py` | Switches between follow, wait, dodge and unstick. [CONTROLLERS.md](CONTROLLERS.md) explains all. |
 
 ## Where the algorithms are applied
@@ -205,7 +206,7 @@ Editing that copy changes nothing here. To change an algorithm, see
 | `ros2_ws/src/python_sim/test/test_sim.py` | RViz gets every obstacle and the goal. | `sim.py` |
 | `bringup/test/test_auto_goal.py` | The goal is taken from the map file; a random goal is free and far from the last. | `auto_goal.py` |
 | `bringup/test/test_adaptive.py` | The safety margin rule. | `adaptive.py` |
-| `team_controllers/test/test_controllers.py` | The mode choice (dodge, wait, narrow places), the robot radius against movers, the tracker, the pose at scan time, and that each controller heads for the goal. | `team_controllers/` |
+| `team_controllers/test/test_controllers.py` | The mode choice (dodge, wait, narrow places), the robot radius against movers, the tracker, the pose at scan time, that Swerve passes an oncoming mover without stopping, that it does not change sides when Nav2's plan does, that the tracker can tell two touching movers apart, and that each controller heads for the goal. | `team_controllers/` |
 | `team_controllers/test/test_scan_walls.py` | A wall stays fixed, also when a mover hid it; a circle that crosses, drives away or passes a wall is found moving. | `team_controllers/` |
 | `team_controllers/test/test_mppi_doorway.py` | MPPI alone drives through a 0.80 m doorway (true map, no movers) without touching a wall. | `team_controllers/` |
 | `Unity/Tests/EditMode/CoreTests.cs` | Time and coordinate conversion, and that Unity can read every map file. | |

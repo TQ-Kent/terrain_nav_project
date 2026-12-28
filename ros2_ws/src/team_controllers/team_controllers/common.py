@@ -80,6 +80,8 @@ class Controller:
 
     mover_radius = R_ROB   # the robot's radius against moving obstacles; walls always use R_ROB (docs/MPPI.md: 0.25 froze more)
 
+    split_movers = False      # tell apart movers that pass close to each other (tracker.py)
+
     def __init__(self, walls, v_max, w_max):
         self.walls, self.v_max, self.w_max = walls, v_max, w_max
 

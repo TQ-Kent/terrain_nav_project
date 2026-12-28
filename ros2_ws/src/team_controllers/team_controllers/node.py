@@ -22,13 +22,14 @@ from team_controllers.common import DT
 from team_controllers.pure_pursuit import PurePursuit
 from team_controllers.scan_walls import ScanWalls
 from team_controllers.stop_wait import StopWait
+from team_controllers.swerve import Swerve
 from team_controllers.tracker import Tracker
 from team_controllers.vfh import Vfh
 from team_controllers.vo_ttc import VoTtc
 from terrain_nav_bringup import scenario   # only for the lidar's position on the robot
 
 CONTROLLERS = {'AdaptiveHybrid': AdaptiveHybrid, 'VO_TTC': VoTtc, 'StopWait': StopWait, 'VFH': Vfh, 'APF': Apf,
-               'PurePursuit': PurePursuit}
+               'PurePursuit': PurePursuit, 'Swerve': Swerve}
 STOP_AT = 0.20        # m: stop driving here (Nav2 reports success within 0.25 m)
 
 
@@ -53,7 +54,7 @@ class ControllerNode(Node):
         w_max = self.declare_parameter('max_turn', 1.5).value
         self.walls = ScanWalls()   # no map: fixed obstacles are what the lidar sees staying in place
         self.controller = CONTROLLERS[name](self.walls, v_max, w_max)
-        self.tracker = Tracker()
+        self.tracker = Tracker(split=self.controller.split_movers)
         self.odom = deque(maxlen=100)   # (time, x, y, yaw, v, w)
         self.tracks, self.wps, self.scan_time = [], [], None
         self.ticks = Counter()
@@ -108,7 +109,9 @@ class ControllerNode(Node):
         v, w = command.linear.x, command.angular.z
         cause = getattr(self.controller, 'cause', None)
         local = []
-        for _ in range(10):   # shortcut: the command held for 2 s, not the controller's own plan
+        for x, y in getattr(self.controller, 'path', []):   # Swerve: the path it chose
+            local += [round(x, 3), round(y, 3)]
+        for _ in range(0 if local else 10):   # shortcut: the command held for 2 s, not the controller's own plan
             yaw += w * 0.2
             x, y = x + v * math.cos(yaw) * 0.2, y + v * math.sin(yaw) * 0.2
             local += [round(x, 3), round(y, 3)]

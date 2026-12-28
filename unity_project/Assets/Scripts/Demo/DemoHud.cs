@@ -22,9 +22,9 @@ namespace TerrainNavigation.Demo
         {
             switch (mode)
             {
-                case "RPP": return new Color(0.15f, 0.65f, 0.25f);
-                case "WAIT": return new Color(0.9f, 0.65f, 0.1f);
-                case "VO": return new Color(0.85f, 0.2f, 0.2f);
+                case "RPP": case "CRUISE": return new Color(0.15f, 0.65f, 0.25f);
+                case "WAIT": case "STOP": return new Color(0.9f, 0.65f, 0.1f);
+                case "VO": case "SWERVE": return new Color(0.85f, 0.2f, 0.2f);
                 case "MPPI": return new Color(0.55f, 0.3f, 0.8f);
                 default: return Color.gray;
             }
@@ -74,9 +74,9 @@ namespace TerrainNavigation.Demo
 
             var legend = new (Color color, string label)[]
             {
-                (ModeColor("RPP"), "RPP: follow the plan"), (ModeColor("WAIT"), "WAIT: let a mover pass"),
-                (ModeColor("VO"), "VO: dodge a mover"), (ModeColor("MPPI"), "MPPI: get unstuck"),
-                (Color.green, "NavFn plan"), (Color.yellow, "command, next 2 s"),
+                (ModeColor("RPP"), "RPP, CRUISE: follow the plan"), (ModeColor("WAIT"), "WAIT, STOP: stand still"),
+                (ModeColor("VO"), "VO, SWERVE: go around"), (ModeColor("MPPI"), "MPPI: get unstuck"),
+                (Color.green, "NavFn plan"), (Color.yellow, "next seconds of driving"),
                 (DecisionView.Cause, "mover that caused the mode"), (DecisionView.Other, "other tracked mover"),
                 (new Color(0.15f, 0.5f, 0.9f), "lidar range"),
             };

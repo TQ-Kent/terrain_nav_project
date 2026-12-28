@@ -52,7 +52,7 @@ Coordinates are ROS ones: x forward, y left, the robot starts at (0, 0). In Unit
 the slots Nav2 uses by default (`GridBased` for the planner, `FollowPath` for the controller). Nothing else changes
 between runs, so any difference in the results comes from the algorithms.
 
-With `controller:=AdaptiveHybrid`, `VO_TTC`, `StopWait`, `VFH` or `APF`, a teammate's controller drives instead: the node
+With `controller:=AdaptiveHybrid`, `VO_TTC`, `StopWait`, `VFH` or `APF` (a teammate's) or `Swerve` (ours), our own node drives instead: the node
 in `team_controllers/` reads `/plan`, `/scan` and `/odom` (no map, no simulator position) and sends the commands, and the Nav2 controller's are ignored
 ([CONTROLLERS.md](CONTROLLERS.md)).
 

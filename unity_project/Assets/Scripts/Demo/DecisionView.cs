@@ -11,7 +11,7 @@ using UnityEngine;
 namespace TerrainNavigation.Demo
 {
     /// <summary>
-    /// Draws what the robot believes: Nav2's plan (green), the next 2 s of the command (yellow), the lidar range (blue),
+    /// Draws what the robot believes: Nav2's plan (green), the next seconds of driving (yellow), the lidar range (blue),
     /// its own body and the radius it keeps free of movers (colour of the mode), and each mover it tracks at the size it
     /// estimates, with a paler circle where the mover will be in 2 s (red: the one that caused the mode, orange: others).
     /// Reads /plan and /team_controller/decision.
