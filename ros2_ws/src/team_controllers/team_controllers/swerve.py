@@ -19,6 +19,7 @@ EMERGENCY_TURN_CHANGE = 3.0                     # the same for the sharp paths, 
 KEEP_PATH = 1.0                                 # cost per metre between a path and the one chosen last time (2 s ahead)
 MOVER_NEAR = 3.0                                # m: within this, a new route may not change the side of a dodge
 BESIDE = 1.5                                    # m: a path or route this close to a mover counts as passing it
+IMPATIENCE = 0.5                                # what standing still costs extra, per second already stood still (10 s at most)
 EMERGENCY_COST = 0.5                            # keeps the sharp paths for when they are needed
 MAX_SPEED_CHANGE = 0.8                          # m/s^2
 TOO_CLOSE, COMFORT = 0.08, 0.40                 # m of room: below the first counts as a hit, above the second is free
@@ -34,10 +35,13 @@ class Swerve(Controller):
         self.offsets, self.speeds, self.sharp = (a.ravel() for a in tries)
         self.turn_change = np.where(self.sharp > 1.0, EMERGENCY_TURN_CHANGE, MAX_TURN_CHANGE)
         self.v, self.w = 0.0, 0.0                    # the last command; the measured speed is too noisy to start from
-        self.route = None
+        self.route, self.time, self.waited = None, None, 0.0
         self.mode, self.trigger, self.path = 'CRUISE', '', []   # for the demo view
 
     def step(self, t, pose, vel, tracks, wps):
+        if self.time is not None and t - self.time > 0.35:   # another mode drove meanwhile (AdaptiveSwerve): start afresh
+            (self.v, self.w), self.path, self.route = vel, [], None
+        self.time = t
         self.route = self.choose_route(pose, tracks, wps)
         s, line, left = route_points(self.route, pose[0], pose[1])
         n = len(self.offsets)
@@ -45,6 +49,8 @@ class Swerve(Controller):
         v, w = np.full(n, self.v), np.full(n, self.w)
         # shortcut: after a dodge it may stay beside this plan; Nav2 plans again from the robot every second
         cost = 0.3 * np.abs(self.offsets) + EMERGENCY_COST * (self.sharp > 1.0)
+        self.waited = min(10.0, self.waited + DT) if self.v < 0.05 else max(0.0, self.waited - DT)
+        cost += IMPATIENCE * self.waited * (self.speeds == 0.0)      # or it may stand in front of a narrow gap for ever
         xs, ys, commands = [], [], None
         for k in range(STEPS):
             dt = DT if k == 0 else STEP              # the first step is the command that will be sent

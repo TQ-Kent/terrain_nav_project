@@ -113,6 +113,7 @@ standard behaviour tree. The launch also starts Nav2's path `smoother_server`, w
 | `team_controllers/team_controllers/pure_pursuit.py` | The floor baseline: RPP steering that never slows for anything. |
 | `team_controllers/team_controllers/rpp.py`, `vo_ttc.py`, `mppi.py` | Follow the route; dodge; random-sampling search. |
 | `team_controllers/team_controllers/stop_wait.py`, `vfh.py`, `apf.py` | Stop for movers; pick a free direction; potential field. |
+| `team_controllers/team_controllers/adaptive_swerve.py` | Ours: AdaptiveHybrid's choice of mode with Swerve instead of VO and WAIT. |
 | `team_controllers/team_controllers/swerve.py` | Ours: tries 150 paths beside the plan and takes the cheapest smooth one. |
 | `team_controllers/team_controllers/adaptive_hybrid.py` | Switches between follow, wait, dodge and unstick. [CONTROLLERS.md](CONTROLLERS.md) explains all. |
 
@@ -206,7 +207,7 @@ Editing that copy changes nothing here. To change an algorithm, see
 | `ros2_ws/src/python_sim/test/test_sim.py` | RViz gets every obstacle and the goal. | `sim.py` |
 | `bringup/test/test_auto_goal.py` | The goal is taken from the map file; a random goal is free and far from the last. | `auto_goal.py` |
 | `bringup/test/test_adaptive.py` | The safety margin rule. | `adaptive.py` |
-| `team_controllers/test/test_controllers.py` | The mode choice (dodge, wait, narrow places), the robot radius against movers, the tracker, the pose at scan time, that Swerve passes an oncoming mover without stopping, that it does not change sides when Nav2's plan does, that the tracker can tell two touching movers apart, and that each controller heads for the goal. | `team_controllers/` |
+| `team_controllers/test/test_controllers.py` | The mode choice (dodge, wait, narrow places), the robot radius against movers, the tracker, the pose at scan time, that Swerve passes an oncoming mover without stopping, that it does not change sides when Nav2's plan does, that Swerve gets through the doorway where it once stood still, that AdaptiveSwerve dodges where AdaptiveHybrid waits, that the tracker can tell two touching movers apart, and that each controller heads for the goal. | `team_controllers/` |
 | `team_controllers/test/test_scan_walls.py` | A wall stays fixed, also when a mover hid it; a circle that crosses, drives away or passes a wall is found moving. | `team_controllers/` |
 | `team_controllers/test/test_mppi_doorway.py` | MPPI alone drives through a 0.80 m doorway (true map, no movers) without touching a wall. | `team_controllers/` |
 | `Unity/Tests/EditMode/CoreTests.cs` | Time and coordinate conversion, and that Unity can read every map file. | |

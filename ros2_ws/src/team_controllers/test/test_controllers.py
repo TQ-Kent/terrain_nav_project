@@ -1,9 +1,11 @@
+import os
+
 import numpy as np
 
 from team_controllers.common import Walls
 from team_controllers.node import CONTROLLERS, pose_at
 from team_controllers.tracker import Tracker, TrackedObs
-from terrain_nav_bringup import nav_config
+from terrain_nav_bringup import nav_config, scenario
 
 ROUTE = [(0.0, 0.0), (10.0, 0.0)]
 OPEN_FLOOR = Walls(np.full((200, 400), 10.0), -5.0, -5.0)
@@ -64,6 +66,32 @@ def test_swerve_does_not_change_sides_when_the_plan_does():
         mover.s[0] -= 0.05
         nearest, slowest = min(nearest, np.hypot(pose[0] - mover.x, pose[1]) - mover.r), min(slowest, v)
     assert nearest > 0.25 and slowest > 0.25
+
+
+def test_swerve_does_not_stand_in_front_of_a_doorway_for_ever():
+    course = scenario.load(os.path.join(os.path.dirname(scenario.__file__), '..', 'scenarios', 'course.json'))
+    walls = Walls.from_world(course)
+    swerve, pose = CONTROLLERS['Swerve'](walls, 0.5, 1.5), np.array([3.76, -1.72, 0.88])   # it stood here in Unity
+    route = [(3.76, -1.72), (4.0, -1.35), (4.4, -1.0), (5.0, -1.2), (5.6, -1.5), (6.5, -1.4), (7.8, 0.15)]
+    for i in range(200):
+        v, w = swerve.step(i * 0.1, pose, (0.0, 0.0), [], route)
+        pose += (v * np.cos(pose[2]) * 0.1, v * np.sin(pose[2]) * 0.1, w * 0.1)
+        assert walls(pose[0], pose[1]) > 0.17
+    assert pose[0] > 4.8
+
+
+def test_adaptive_swerve_dodges_where_the_hybrid_waits():
+    crosser = [moving(1.5, -1.2, 0.0, 0.3)]
+    assert run('AdaptiveHybrid', crosser)[0].mode == 'WAIT'
+    assert run('AdaptiveSwerve', crosser)[0].mode == 'VO'
+    assert run('AdaptiveSwerve', [])[0].mode == 'RPP'
+
+
+def test_swerve_starts_from_the_robots_speed_after_another_mode_drove():
+    swerve = CONTROLLERS['Swerve'](OPEN_FLOOR, 0.5, 1.5)
+    swerve.step(0.0, (0.0, 0.0, 0.0), (0.0, 0.0), [], ROUTE)
+    v, _ = swerve.step(5.0, (1.0, 0.0, 0.0), (0.5, 0.0), [], ROUTE)
+    assert v > 0.4
 
 
 def test_stop_wait_stops_for_something_just_ahead():

@@ -11,6 +11,7 @@ to drive and how fast to turn. This page explains every controller in the projec
 | `AdaptiveHybrid`, `VO_TTC`, `StopWait` | our teammate, `ros2_ws/src/team_controllers/` | Yes |
 | `VFH`, `APF` | our teammate, `ros2_ws/src/team_controllers/` | No |
 | `Swerve` | ours, `ros2_ws/src/team_controllers/`; not part of the study | Yes |
+| `AdaptiveSwerve` | ours, `ros2_ws/src/team_controllers/`; not part of the study | Yes |
 
 ## Run one in Unity
 
@@ -268,7 +269,7 @@ cost += 0.4 * np.abs(dw) + 0.05 * np.abs(w) * dt     # a change of turn: this ma
 cost += 2.5 * (s[-1] - s[nearest(line, x, y)])       # what is left of the route
 ```
 
-There is no WAIT. Speed 0 is one of the tries, so it stops only when that is cheaper than every way around. Movers get a radius of 0.30 m plus 0.08 m, because the
+There is no WAIT. Speed 0 is one of the tries, so it stops only when that is cheaper than every way around, and standing still gets dearer with time. Movers get a radius of 0.30 m plus 0.08 m, because the
 collision monitor stops the robot when one comes within about 0.235 m. **Weak:** it assumes that movers keep their speed and direction, so one that turns back at
 the end of its rail can surprise it. One step takes about 11 ms (AdaptiveHybrid 1 ms); the cycle is 100 ms.
 
@@ -319,6 +320,48 @@ Swerve is smoother and stands still less. It is not shown to be safer: the conta
 On `course` (doorway, Unity, seeds 1-5) nothing changed for the worse: 5 of 5 reached, 0 contacts, 22.5 s (before: 5, 0, 22.4 s; AdaptiveHybrid: 5, 1, 25.2 s).
 
 Ten trips are few, and the problem was found on some of these same trips, so this shows that the late dodge is gone, not that Swerve is safe. Still open: a mover hidden until the last moment, and one that turns back at the end of its rail beside the goal.
+
+## AdaptiveSwerve: both together (`adaptive_swerve.py`)
+
+AdaptiveHybrid's choice of mode, but where it would dodge (VO) or stand still (WAIT), Swerve drives. RPP still follows the free route and MPPI still gets the robot unstuck.
+When another mode has driven in between, Swerve starts from the robot's real speed. The demo shows its turns as mode VO.
+
+Offline simulation, new seeds 421-440 (cases) and 421-427 (maps), trips with contact:
+
+| | Mover in plain sight (20) | Hidden mover (20) | `demo_10`, `demo_dense`, `course` (21) | Turn per metre on the maps | Standing still on the maps |
+|---|---|---|---|---|---|
+| AdaptiveHybrid | 2 | 0 | 2 | 1.98 | 4.0 s |
+| Swerve | 0 | 4 | 0 (20 reached) | 1.05 | 2.2 s |
+| Swerve instead of VO only, WAIT kept | 0 | 0 | 0 | 1.50 | 2.8 s |
+| **AdaptiveSwerve** | 0 | 0 | 0 (20 reached) | 1.60 | 2.7 s |
+
+Swerve with MPPI as a rescue when it stands still was tried too and brought nothing (18 map trips: as many reached and touched as Swerve alone).
+
+**Unity says otherwise.** The same 15 trips for each (`demo_dense`, `demo_10`, `course`, seeds 1-5):
+
+| | Reached | With contact | Time | Standing still | Turn per metre |
+|---|---|---|---|---|---|
+| AdaptiveHybrid | 15 | 2 | 27.2 s | 2.0 s | 1.73 |
+| **Swerve** | 15 | 0 | 24.3 s | 0.5 s | 1.22 |
+| AdaptiveSwerve | 14 | 0 | 27.9 s | 2.3 s | 1.73 |
+| Swerve, planner without a map (`map:=false`) | 15 | 0 | 28.8 s | 0.8 s | 1.40 |
+
+So the combination touched nothing, but was no smoother or faster than AdaptiveHybrid: Swerve alone is the better choice so far.
+Without a map Swerve still arrived every time, with a longer way (11.9 m instead of 10.6 m) because the planner first has to see the walls.
+
+**Standing still for ever (fixed after these runs).** The trip that AdaptiveSwerve did not finish stood 0.34 m from the nearest wall in front of the doorway of `course`: standing still was the cheapest try, and nothing changed. Swerve alone does the same from that spot.
+`IMPATIENCE` now makes standing still dearer the longer it lasts. Offline, from 6 starting points around that spot, Swerve reached the goal from 6 (before: 2); 70 other trips came out the same.
+
+With `IMPATIENCE`, the same 15 Unity trips again: 15 reached, 1 with contact (`demo_10` seed 4: the robot stood 0.4 m from the goal and a mover crossed the goal), 26.1 s, 0.8 s standing still, turn per metre 1.32.
+So over all Unity trips of the current dodge Swerve touched something in 1 of 30 with a map (15 before and 15 after `IMPATIENCE`) and in 0 of 15 without one.
+
+Python simulator, seeds 1-10 on the same three maps:
+
+| | Trips | Reached | With contact | Time | Way |
+|---|---|---|---|---|---|
+| Swerve with a map | 30 | 29 | 2 | 25.3 s | 10.6 m |
+| Swerve without a map | 29 (one never started) | 29 | 1 | 27.1 s | 11.3 m |
+| AdaptiveHybrid without a map | 30 | 29 | 3 | 33.0 s | 11.1 m |
 
 ## What has been measured
 

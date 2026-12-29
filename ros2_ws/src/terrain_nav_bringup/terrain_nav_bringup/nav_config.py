@@ -10,7 +10,8 @@ PLUGINS = {'planner': {'NavFn': 'GridBased', 'Smac2D': 'Smac2D', 'SmacHybrid': '
            'controller': {'DWB': 'FollowPath', 'RPP': 'RPP', 'MPPI': 'MPPI', 'Graceful': 'Graceful'}}
 
 # controllers that are our teammate's Python code (ros2_ws/src/team_controllers), not Nav2 plugins
-TEAM_CONTROLLERS = ('AdaptiveHybrid', 'VO_TTC', 'StopWait', 'VFH', 'APF', 'PurePursuit', 'Swerve')
+TEAM_CONTROLLERS = ('AdaptiveHybrid', 'VO_TTC', 'StopWait', 'VFH', 'APF', 'PurePursuit', 'Swerve',
+                    'AdaptiveSwerve')
 
 
 def plugin_name(kind, name):

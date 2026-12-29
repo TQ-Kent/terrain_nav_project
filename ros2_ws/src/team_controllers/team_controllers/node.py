@@ -17,6 +17,7 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
 
 from team_controllers.adaptive_hybrid import AdaptiveHybrid
+from team_controllers.adaptive_swerve import AdaptiveSwerve
 from team_controllers.apf import Apf
 from team_controllers.common import DT
 from team_controllers.pure_pursuit import PurePursuit
@@ -29,7 +30,8 @@ from team_controllers.vo_ttc import VoTtc
 from terrain_nav_bringup import scenario   # only for the lidar's position on the robot
 
 CONTROLLERS = {'AdaptiveHybrid': AdaptiveHybrid, 'VO_TTC': VoTtc, 'StopWait': StopWait, 'VFH': Vfh, 'APF': Apf,
-               'PurePursuit': PurePursuit, 'Swerve': Swerve}
+               'PurePursuit': PurePursuit, 'Swerve': Swerve,
+               'AdaptiveSwerve': AdaptiveSwerve}
 STOP_AT = 0.20        # m: stop driving here (Nav2 reports success within 0.25 m)
 
 
