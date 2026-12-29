@@ -68,6 +68,17 @@ def test_swerve_does_not_change_sides_when_the_plan_does():
     assert nearest > 0.25 and slowest > 0.25
 
 
+def test_swerve_steps_aside_for_a_mover_that_comes_over_the_goal():
+    swerve, pose, mover = CONTROLLERS['Swerve'](OPEN_FLOOR, 0.5, 1.5), np.array([9.0, 0.0, 0.0]), moving(11.0, 0.0, -0.4, 0.0)
+    nearest = 9.0
+    for i in range(90):
+        v, w = swerve.step(i * 0.1, pose, (0.0, 0.0), [mover], ROUTE)      # the goal is at x = 10
+        pose += (v * np.cos(pose[2]) * 0.1, v * np.sin(pose[2]) * 0.1, w * 0.1)
+        mover.s[0] -= 0.04
+        nearest = min(nearest, np.hypot(pose[0] - mover.x, pose[1]) - mover.r)
+    assert nearest > 0.25
+
+
 def test_swerve_does_not_stand_in_front_of_a_doorway_for_ever():
     course = scenario.load(os.path.join(os.path.dirname(scenario.__file__), '..', 'scenarios', 'course.json'))
     walls = Walls.from_world(course)

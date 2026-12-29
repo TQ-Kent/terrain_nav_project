@@ -319,7 +319,7 @@ Swerve is smoother and stands still less. It is not shown to be safer: the conta
 
 On `course` (doorway, Unity, seeds 1-5) nothing changed for the worse: 5 of 5 reached, 0 contacts, 22.5 s (before: 5, 0, 22.4 s; AdaptiveHybrid: 5, 1, 25.2 s).
 
-Ten trips are few, and the problem was found on some of these same trips, so this shows that the late dodge is gone, not that Swerve is safe. Still open: a mover hidden until the last moment, and one that turns back at the end of its rail beside the goal.
+Ten trips are few, and the problem was found on some of these same trips, so this shows that the late dodge is gone, not that Swerve is safe. Still open: a mover hidden until the last moment. One that turns back at the end of its rail beside the goal: improved, see below.
 
 ## AdaptiveSwerve: both together (`adaptive_swerve.py`)
 
@@ -355,7 +355,24 @@ Without a map Swerve still arrived every time, with a longer way (11.9 m instead
 With `IMPATIENCE`, the same 15 Unity trips again: 15 reached, 1 with contact (`demo_10` seed 4: the robot stood 0.4 m from the goal and a mover crossed the goal), 26.1 s, 0.8 s standing still, turn per metre 1.32.
 So over all Unity trips of the current dodge Swerve touched something in 1 of 30 with a map (15 before and 15 after `IMPATIENCE`) and in 0 of 15 without one.
 
-Python simulator, seeds 1-10 on the same three maps:
+**A mover that crosses the goal (improved, 29 December 2026).** Every try used to bend back to the route 1.5 m before the goal, so near the goal Swerve could hardly step aside. Now:
+
+- The tries bend back only in the last 0.6 m.
+- Within 2 m of the goal (`GOAL_NEAR`), the straight way back to it counts as well. Beside or behind the goal "what is left of the route" is 0. With the first change alone, the robot dodged past the goal into the gap before the outer wall and got stuck there (Unity: 14 of 15 reached, 1 with contact).
+
+Offline, the version before against this one. The 2 m were chosen on the first trips; the fresh ones were run once, afterwards:
+
+| | Trips | With contact, before | With contact, now | Time, before | Time, now |
+|---|---|---|---|---|---|
+| Mover at the goal | 56 | 7 | 0 | 10.7 s | 12.0 s |
+| Mover at the goal, fresh | 56 | 6 | 2 | 10.7 s | 12.4 s |
+| Three maps | 60 | 4 | 2 | 26.2 s | 28.0 s |
+| Three maps, fresh | 60 | 2 | 3 | 25.4 s | 26.6 s |
+
+All of them reached the goal. So it helps at the goal, makes no clear difference elsewhere, and costs a little more than 1 s per trip.
+Unity, the same 15 trips: 15 reached, 0 with contact, 27.1 s, 0.3 s standing still, turn per metre 1.32. `demo_10` seed 4, repeated 4 times with each version, was clean every time with both: the contact there is rare, so Unity does not prove the gain.
+
+Python simulator, seeds 1-10 on the same three maps (before the change at the goal):
 
 | | Trips | Reached | With contact | Time | Way |
 |---|---|---|---|---|---|

@@ -19,6 +19,7 @@ EMERGENCY_TURN_CHANGE = 3.0                     # the same for the sharp paths, 
 KEEP_PATH = 1.0                                 # cost per metre between a path and the one chosen last time (2 s ahead)
 MOVER_NEAR = 3.0                                # m: within this, a new route may not change the side of a dodge
 BESIDE = 1.5                                    # m: a path or route this close to a mover counts as passing it
+GOAL_NEAR = 2.0                                 # m of route left: from here a dodge must not end far past the goal
 IMPATIENCE = 0.5                                # what standing still costs extra, per second already stood still (10 s at most)
 EMERGENCY_COST = 0.5                            # keeps the sharp paths for when they are needed
 MAX_SPEED_CHANGE = 0.8                          # m/s^2
@@ -56,7 +57,8 @@ class Swerve(Controller):
             dt = DT if k == 0 else STEP              # the first step is the command that will be sent
             at = nearest(line, x, y)
             aim = np.minimum(np.searchsorted(s, s[at] + AHEAD), len(s) - 1)
-            aside = self.offsets * np.minimum(1.0, (s[-1] - s[at]) / 1.5)    # back on the route at the goal
+            aside = self.offsets * np.minimum(1.0, (s[-1] - s[at]) / 0.6)    # back on the route just before the goal, not
+                                                                             # earlier: a mover may cross it
             gx, gy = line[aim, 0] + aside * left[aim, 0] - x, line[aim, 1] + aside * left[aim, 1] - y
             angle = (np.arctan2(gy, gx) - th + np.pi) % (2 * np.pi) - np.pi
             turn = np.clip(self.sharp * 2.0 * self.speeds * np.sin(angle) / np.maximum(0.4, np.hypot(gx, gy)),
@@ -78,7 +80,10 @@ class Swerve(Controller):
                               np.where(room < COMFORT, 6.0 * (COMFORT - room) ** 2, 0.0))
             cost += danger / (1.0 + 0.4 * later)     # the further ahead, the less certain
             cost += 0.4 * np.abs(dw) + 0.05 * np.abs(w) * dt
-        cost += 2.5 * (s[-1] - s[nearest(line, x, y)])          # what is left of the route
+        to_go = s[-1] - s[nearest(line, x, y)]                  # what is left of the route
+        if s[-1] - s[0] < GOAL_NEAR:                            # beside or behind the goal that is 0, so count the way back too
+            to_go = np.maximum(to_go, np.hypot(line[-1, 0] - x, line[-1, 1] - y))
+        cost += 2.5 * to_go
         if self.path:
             cost += KEEP_PATH * np.hypot(xs[10] - self.path[10][0], ys[10] - self.path[10][1])
         best = int(np.argmin(cost))
